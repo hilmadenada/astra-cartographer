@@ -10,11 +10,13 @@ no entry fee · entries open 4 Dec 2026 19:00 WIB, close 7 Dec 2026 19:00 WIB.
 
 ## The game
 
-You are the cartographer-ship **SS Lontara**, mapping the seven worlds of the
-**Seruni system** before your fuel runs out. Fly a real Newtonian ship (thrust,
+You are the cartographer-ship **SS Lontara**, mapping the ten worlds of the
+**Seruni and Kala systems** before your fuel runs out. Fly a real Newtonian ship (thrust,
 inertia, drag) between orbiting planets, hold a scan beam on each world to chart
 it, mine asteroids with a laser for ore, dodge the belt, and refuel at the solar
-station **Stasiun Surya**. Chart all seven worlds to complete the star chart.
+station **Stasiun Surya**. Chart all seven worlds of Seruni, then fly through
+the warp gate into the ember-red Kala system and chart its three worlds to
+complete the star chart.
 
 Original idea, art, sounds and names — nothing copied from a commercial game.
 All art is drawn in code on canvas; all sound is synthesized WebAudio. No
@@ -29,18 +31,30 @@ network requests: the game is static files only.
 | E | Start a scan (hold still near a planet; the beam needs low speed) |
 | Space / hold mouse | Fire the mining laser toward the cursor |
 | 1–4 | Buy an upgrade at Stasiun Surya (while docked): 1 Tangki Cadangan, 2 Perisai Lambung, 3 Laser Berat, 4 Pemindai Cepat |
+| 1–3 | Pick a difficulty on the title screen: 1 Mudah, 2 Normal, 3 Sulit |
+| C | Continue a saved run (when a checkpoint exists) |
 | P / Esc | Pause |
 | M | Mute |
 
-**Win:** chart all 7 planets (Aruna, Bima, Srikandi, Mahesa, Candra, Laras,
-Wisanggeni). **Lose:** fuel runs out, hull hits 0%, or you burn up in the sun.
+**Win:** chart all 10 planets — Seruni: Aruna, Bima, Srikandi, Mahesa, Candra,
+Laras, Wisanggeni; Kala: Nara, Vayu, Tara. **Lose:** fuel runs out, hull hits
+0%, or you burn up in the sun.
 
 **Upgrades:** spend mined ore at the station workshop — bigger fuel tank and
 hull, a heavier laser, and a faster scanner. **Golden comet:** a bright comet
 crosses the system about every 50 seconds; fly through it for +15 data and
-+10 ore. **Anomalies:** a side mission appears about every 45 seconds — Sinyal
-Misterius (hold E near it, +20 data), Puing Kuno (fly through, +12 ore), Badai
-Magnetik (fly through, +15 data, −5 hull). **Music:** a generative ambient
++10 ore (scaled by difficulty). **Anomalies:** a side mission appears about
+every 45 seconds — Sinyal Misterius (hold E near it, +20 data), Puing Kuno
+(fly through, +12 ore), Badai Magnetik (fly through, +15 data, −5 hull). Every
+third resolved anomaly starts a **3-step chain arc** with escalating rewards
+and a final bonus. **Warp gate:** once Seruni is fully charted, fly into the
+gate to reach the Kala system (Nara, Vayu, Tara) — the station stays in Seruni,
+so plan your fuel. **Pirate drones:** two slow drones guard Bima and Mahesa;
+they telegraph their approach and shoot for −6 hull, but 3 laser hits destroy
+one for +8 ore. **Difficulty:** Mudah / Normal / Sulit on the title screen —
+fuel burn, hull, anomaly pace and comet value (saved between visits). **Save /
+continue:** progress is checkpointed every 5 s; the title screen offers
+LANJUTKAN [C] when a checkpoint exists. **Music:** a generative ambient
 loop starts on your first input; M mutes everything. **First run:** a guide
 overlay explains the goal and controls; Space / click dismisses it.
 
@@ -78,7 +92,7 @@ byte-identical output (verified with `diff -r`).
 - `game/src/audio.js` — synthesized sound effects and the ambient music loop (WebAudio, no files)
 - `game/src/shots.js` — autopilot that stages the four screenshot scenes (play shot stages the Golden Comet in frame)
 - `game/src/main.js` — boot + fixed-step loop + screens + first-run guide
-- `tests/logic.mjs` — 28 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio)
+- `tests/logic.mjs` — 47 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio, difficulty, chain arcs, warp, save/continue, drones)
 - `game/src/random.js` — seeded RNG (mulberry32)
 - `screenshots/` — 4 real renders: title, flight, scanning, victory
 - `shots.json` — the four screenshot scenes
