@@ -8,6 +8,8 @@ export const ACTION_PAUSE = 2;
 export const ACTION_SCAN = 4;
 export const ACTION_MUTE = 8;
 export const ACTION_CONTINUE = 16;
+export const ACTION_CODEX = 32;
+export const ACTION_SPEEDRUN = 64;
 
 const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
@@ -18,6 +20,8 @@ const PAUSE = new Set(['KeyP', 'Escape']);
 const SCAN = new Set(['KeyE']);
 const MUTE = new Set(['KeyM']);
 const CONTINUE = new Set(['KeyC']);
+const CODEX = new Set(['KeyK']);
+const SPEEDRUN = new Set(['KeyR']);
 const FIRE = new Set(['Space']);
 const BUY = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4']);
 
@@ -55,6 +59,10 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_MUTE;
     } else if (CONTINUE.has(event.code)) {
       if (!event.repeat) actions |= ACTION_CONTINUE;
+    } else if (CODEX.has(event.code)) {
+      if (!event.repeat) actions |= ACTION_CODEX;
+    } else if (SPEEDRUN.has(event.code)) {
+      if (!event.repeat) actions |= ACTION_SPEEDRUN;
     } else if (BUY.has(event.code)) {
       if (!event.repeat) buy = event.code.replace('Digit', '');
     } else return;

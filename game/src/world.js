@@ -1,7 +1,7 @@
 // The Seruni system: one ship, seven chartable worlds, an asteroid belt, a solar station,
 // fuel, hull, ore and a discovery log. The world advances in fixed steps; the renderer only
 // paints what is here. Nothing here touches the DOM.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, CHAIN_ARCS, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, STATION, SUN, TOTAL_PLANETS, UPGRADES, WORLD, START } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, WORLD, START } from './config.js';
 import { range } from './random.js';
 
 export const EVENT_SCAN = 1;
@@ -19,6 +19,9 @@ export const EVENT_ANOMALY = 2048;
 export const EVENT_WARP = 4096;
 export const EVENT_DRONE = 8192;
 export const EVENT_DRONE_HIT = 16384;
+export const EVENT_BOSS = 32768;
+export const EVENT_BOSS_HIT = 65536;
+export const EVENT_BOSS_DEFEAT = 131072;
 
 const LASER_SPEED = 900;
 const LASER_RANGE = 520;
@@ -33,6 +36,8 @@ export function createWorld(random, opts = {}) {
   // Difficulty shapes fuel burn, hull, anomaly pace and comet value; it can be
   // changed from the title screen between runs, and a loaded save restores its own.
   let diff = DIFFICULTY[opts.difficulty] ?? DIFFICULTY.normal;
+  // Speedrun challenge: the title-screen toggle survives a reset like the difficulty.
+  let speedrun = opts.speedrun === true;
 
   function reset() {
     fireTimer = 0;
@@ -45,10 +50,19 @@ export function createWorld(random, opts = {}) {
     state.score = 0;
     state.difficulty = diff.id;
     state.anomalyInterval = diff.anomalyInterval;
+    state.speedrun = speedrun;
+    state.seruniTime = null; // game time when Seruni's seventh world was charted
     state.system = 'seruni';
     state.systemName = 'SERUNI';
     state.sunColor = '#ffc857';
     state.gate = { ...GATE };
+    state.warpFlash = 0; // seconds left of the warp transition flash
+    state.trail = []; // engine-trail points behind the ship
+    state.bossShots = [];
+    state.boss = null; // the Relic Guardian, once it wakes at Tara
+    state.bossDefeated = false;
+    state.bossHintShown = false;
+    state.codex = {}; // unlocked lore entries, by CODEX id
     state.ship = {
       x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2,
       fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data,
@@ -129,6 +143,11 @@ export function createWorld(random, opts = {}) {
         state.stars.push({ x: random() * WORLD.width, y: random() * WORLD.height, layer, size: range(random, 0.6, 1.4 + layer * 0.5), tw: range(random, 0, Math.PI * 2) });
       }
     }
+    // A far layer of big, soft stars that barely moves — depth behind the field.
+    state.starsFar = [];
+    for (let i = 0; i < 40; i += 1) {
+      state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 2, 3.5), tw: range(random, 0, Math.PI * 2) });
+    }
     log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
     log('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
@@ -149,6 +168,24 @@ export function createWorld(random, opts = {}) {
   function log(text) {
     state.log.push({ t: state.time, text });
     if (state.log.length > 40) state.log.shift();
+  }
+
+  /** Unlock a codex lore entry the first time its subject is found. */
+  function unlockCodex(id) {
+    if (state.codex[id]) return;
+    const entry = CODEX.find((e) => e.id === id);
+    if (!entry) return;
+    state.codex[id] = true;
+    log(`📖 Codex baru: ${entry.title}.`);
+  }
+
+  /** Bright, fast hit sparks where a laser connects (short life, high speed). */
+  function sparks(x, y, color, n = 8) {
+    for (let i = 0; i < n; i += 1) {
+      const a = range(random, 0, Math.PI * 2);
+      const s = range(random, 180, 320);
+      state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22, max: 0.22, color, size: 2 });
+    }
   }
 
   function moveStation(dt) {
@@ -172,7 +209,8 @@ export function createWorld(random, opts = {}) {
   function score() {
     const timeBonus = Math.max(0, SCORE.timePar - Math.floor(state.time)) * 1;
     return state.ship.data * SCORE.perData + state.ship.ore * SCORE.perOre
-      + Math.floor(state.ship.fuel) * SCORE.fuelBonus + timeBonus;
+      + Math.floor(state.ship.fuel) * SCORE.fuelBonus + timeBonus
+      + (state.bossDefeated ? BOSS.award : 0);
   }
 
   function step(dt, controls, attract) {
@@ -248,7 +286,9 @@ export function createWorld(random, opts = {}) {
       ship.vy += ty * SHIP.thrust * dt;
       ship.fuel = Math.max(0, ship.fuel - FUEL.thrustPerSecond * diff.fuelBurn * dt);
       if (Math.hypot(ship.vx, ship.vy) > 12) ship.angle = Math.atan2(ship.vy, ship.vx);
-      // Exhaust puffs.
+      // Exhaust puffs, plus a fading engine trail behind the ship.
+      state.trail.push({ x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16, life: 0.45, max: 0.45 });
+      if (state.trail.length > 28) state.trail.shift();
       if (random() < 0.6) {
         state.particles.push({
           x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16,
@@ -331,6 +371,7 @@ export function createWorld(random, opts = {}) {
           if (segHitsCircle(px, py, l.x, l.y, a.x, a.y, a.radius + 4)) {
             dead = true;
             burst(a.x, a.y, '#c9a37e', 14, 160);
+            sparks(l.x, l.y, '#aefcff');
             if (a.hasOre) {
               for (let k = 0; k < 2; k += 1) {
                 state.pickups.push({ x: a.x + range(random, -14, 14), y: a.y + range(random, -14, 14), vx: range(random, -40, 40), vy: range(random, -40, 40), value: ASTEROID.oreValue, kind: 'ore' });
@@ -353,6 +394,7 @@ export function createWorld(random, opts = {}) {
             dead = true;
             d.hp -= 1;
             burst(d.x, d.y, '#ff6b6b', 10, 140);
+            sparks(l.x, l.y, '#aefcff');
             if (d.hp <= 0) {
               burst(d.x, d.y, '#ff6b6b', 26, 240);
               state.shake = Math.max(state.shake, 0.3);
@@ -364,6 +406,29 @@ export function createWorld(random, opts = {}) {
             }
             break;
           }
+        }
+      }
+      if (!dead && state.boss) {
+        // The same beam can wound the Relic Guardian: hits during a telegraph
+        // strike its exposed core for double damage.
+        const b = state.boss;
+        if (segHitsCircle(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) {
+          dead = true;
+          const dmg = b.vulnerable ? BOSS.vulnerableMult : 1;
+          b.hp -= dmg;
+          sparks(l.x, l.y, '#ffd166', 10);
+          burst(b.x, b.y, '#ffd166', 8, 120);
+          if (b.hp <= 0) {
+            burst(b.x, b.y, '#ffd166', 40, 320);
+            burst(b.x, b.y, '#c084fc', 26, 240);
+            state.shake = Math.max(state.shake, 0.5);
+            state.bossDefeated = true;
+            state.boss = null;
+            state.bossShots = [];
+            events |= EVENT_BOSS_DEFEAT;
+            log(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`);
+          }
+          // A laser hit on the boss needs no event: the sparks and burst are the feedback.
         }
       }
       if (dead) state.lasers.splice(i, 1);
@@ -481,6 +546,7 @@ export function createWorld(random, opts = {}) {
         state.shake = Math.max(state.shake, 0.25);
         burst(c.x, c.y, '#ffd97a', 26, 220);
         events |= EVENT_COMET;
+        unlockCodex('comet');
         log(`Komet Emas ditangkap! +${dataReward} data, +${oreReward} bijih.`);
         state.comet = null;
         state.cometTimer = COMET.interval;
@@ -639,7 +705,9 @@ export function createWorld(random, opts = {}) {
       state.camera.y = ship.y - 240;
       burst(state.gate.x, state.gate.y, '#57d6ff', 30, 260);
       state.shake = Math.max(state.shake, 0.3);
+      state.warpFlash = 0.7;
       events |= EVENT_WARP;
+      unlockCodex('gate');
       log(toKala
         ? '✦ GERBANG WARP — memasuki Sistem Kala! Tiga dunia baru menanti dipetakan.'
         : '✦ GERBANG WARP — kembali ke Sistem Seruni.');
@@ -709,6 +777,100 @@ export function createWorld(random, opts = {}) {
       }
     }
 
+    // --- the final boss: the Relic Guardian wakes when the ship nears Tara ---
+    if (state.system === 'kala') {
+      const tara = state.planets[2];
+      if (tara && !tara.discovered && !state.bossDefeated && !state.boss) {
+        const dTara = Math.hypot(ship.x - tara.x, ship.y - tara.y);
+        if (dTara < BOSS.awakenRange) {
+          state.boss = {
+            x: tara.x + BOSS.orbit, y: tara.y, angle: 0,
+            hp: BOSS.hp, phase: 1, mode: 'orbit', timer: 1.5,
+            telegraph: 0, aimX: 0, aimY: 0, vulnerable: false,
+          };
+          events |= EVENT_BOSS;
+          unlockCodex('guardian');
+          log('👑 PENJAGA RELIK terbangun! Ia menjaga cincin Tara — kalahkan dengan laser!');
+        }
+      }
+      const b = state.boss;
+      if (b) {
+        const phase = b.hp > BOSS.phase2Hp ? 1 : b.hp > BOSS.phase3Hp ? 2 : 3;
+        if (phase !== b.phase) {
+          b.phase = phase;
+          burst(b.x, b.y, '#ffd166', 24, 220);
+          log(phase === 2
+            ? 'Penjaga Relik mengamuk — fase 2! Waspadai tembakan terarahnya.'
+            : 'Penjaga Relik mengamuk — fase terakhir! Serangannya makin cepat.');
+        }
+        if (b.mode === 'telegraph') {
+          // Hold still, core exposed: laser hits now count double.
+          b.telegraph -= dt;
+          b.vulnerable = true;
+          if (b.telegraph <= 0) {
+            b.vulnerable = false;
+            b.mode = 'orbit';
+            b.timer = phase === 3 ? BOSS.aimInterval * 0.7 : BOSS.aimInterval;
+            const base = Math.atan2(b.aimY - b.y, b.aimX - b.x);
+            if (phase === 1 || phase === 3) {
+              // Radial burst: three bolts fanning around the angle to the ship.
+              for (const off of [-0.35, 0, 0.35]) {
+                state.bossShots.push({ x: b.x, y: b.y, vx: Math.cos(base + off) * BOSS.burstSpeed, vy: Math.sin(base + off) * BOSS.burstSpeed, life: 6 });
+              }
+            }
+            if (phase >= 2) {
+              // Aimed bolt at the locked position.
+              const dx = b.aimX - b.x;
+              const dy = b.aimY - b.y;
+              const d = Math.hypot(dx, dy) || 1;
+              state.bossShots.push({ x: b.x, y: b.y, vx: (dx / d) * BOSS.aimSpeed, vy: (dy / d) * BOSS.aimSpeed, life: 6 });
+            }
+          }
+        } else {
+          // Orbit Tara, then pause to telegraph the next attack.
+          b.angle += BOSS.speed * dt * (phase === 3 ? 1.6 : 1);
+          b.x = tara.x + Math.cos(b.angle) * BOSS.orbit;
+          b.y = tara.y + Math.sin(b.angle) * BOSS.orbit;
+          b.timer -= dt;
+          if (b.timer <= 0) {
+            b.mode = 'telegraph';
+            b.telegraph = BOSS.aimTelegraph;
+            b.aimX = ship.x;
+            b.aimY = ship.y;
+          }
+        }
+      }
+      // Boss bolts drift on and hurt the ship on contact (never one-shot).
+      for (let i = state.bossShots.length - 1; i >= 0; i -= 1) {
+        const s = state.bossShots[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.life -= dt;
+        let dead = s.life <= 0 || s.x < 0 || s.x > WORLD.width || s.y < 0 || s.y > WORLD.height;
+        if (!dead && ship.invulnerable <= 0) {
+          const d = Math.hypot(ship.x - s.x, ship.y - s.y);
+          if (d < SHIP.radius + 6) {
+            dead = true;
+            ship.hull -= BOSS.damage;
+            ship.invulnerable = 0.8;
+            state.shake = Math.max(state.shake, 0.4);
+            burst(ship.x, ship.y, '#ff6b6b', 12, 180);
+            events |= EVENT_BOSS_HIT;
+            log(`Penjaga Relik menembak! Lambung -${BOSS.damage}.`);
+            if (ship.hull <= 0) {
+              state.over = true;
+              state.cause = 'boss';
+              state.score = score();
+              burst(ship.x, ship.y, '#ff6b6b', 40, 300);
+              log('Kapal dihancurkan oleh Penjaga Relik.');
+              return events | EVENT_OVER;
+            }
+          }
+        }
+        if (dead) state.bossShots.splice(i, 1);
+      }
+    }
+
     // --- scanning planets ---
     if (controls.scan) {
       let best = -1;
@@ -743,7 +905,15 @@ export function createWorld(random, opts = {}) {
         ship.vx *= Math.exp(-1.2 * dt);
         ship.vy *= Math.exp(-1.2 * dt);
         const scanTime = SHIP.scanTime / (ship.upgrades.scanner ? 2 : 1);
-        p.scanProgress += dt / scanTime;
+        // Tara is guarded: the scan cannot advance while the Relic Guardian lives.
+        if (p.name === 'Tara' && !state.bossDefeated) {
+          if (!state.bossHintShown) {
+            state.bossHintShown = true;
+            log('Penjaga Relik menghalangi pemindaian Tara — kalahkan dulu dengan laser!');
+          }
+        } else {
+          p.scanProgress += dt / scanTime;
+        }
         if (random() < 0.25) {
           state.particles.push({ x: p.x + range(random, -p.size, p.size), y: p.y + range(random, -p.size, p.size), vx: 0, vy: -14, life: 0.6, max: 0.6, color: '#57d6ff', size: 2 });
         }
@@ -756,6 +926,12 @@ export function createWorld(random, opts = {}) {
           state.shake = Math.max(state.shake, 0.15);
           events |= EVENT_SCAN;
           log(`Dunia ${p.name} terpetakan! ${p.resource} — ${p.note}`);
+          unlockCodex(p.name.toLowerCase());
+          // First time Seruni's seven are all charted, note the split time.
+          if (state.seruniTime === null) {
+            const seruni = state.system === 'seruni' ? state.planets : state.planetsOther;
+            if (seruni.every((q) => q.discovered)) state.seruniTime = state.time;
+          }
           if (state.planets.every((q) => q.discovered) && state.planetsOther.every((q) => q.discovered)) {
             state.won = true;
             state.score = score();
@@ -790,6 +966,12 @@ export function createWorld(random, opts = {}) {
   function updateParticles(dt) {
     // Screen shake decays in real step time (visual only — it never moves bodies).
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.6);
+    if (state.warpFlash > 0) state.warpFlash = Math.max(0, state.warpFlash - dt);
+    for (let i = state.trail.length - 1; i >= 0; i -= 1) {
+      const t = state.trail[i];
+      t.life -= dt;
+      if (t.life <= 0) state.trail.splice(i, 1);
+    }
     for (let i = state.particles.length - 1; i >= 0; i -= 1) {
       const p = state.particles[i];
       p.x += p.vx * dt;
@@ -834,6 +1016,23 @@ export function createWorld(random, opts = {}) {
         state.anomalyInterval = diff.anomalyInterval;
       }
     },
+    /** Switch the speedrun challenge on or off; the next reset() plays at it. */
+    setSpeedrun(v) {
+      speedrun = v === true;
+      state.speedrun = speedrun;
+    },
+    /** Speedrun timing vs the par times, or null when the challenge is off. */
+    speedrunResult() {
+      if (!state.speedrun) return null;
+      return {
+        time: Math.floor(state.time),
+        seruniTime: state.seruniTime === null ? null : Math.floor(state.seruniTime),
+        parSeruni: SPEEDRUN.parSeruni,
+        parTotal: SPEEDRUN.parTotal,
+        under: state.time <= SPEEDRUN.parTotal,
+        delta: Math.floor(state.time) - SPEEDRUN.parTotal,
+      };
+    },
     /** A checkpoint of this run, for the Continue button (plain JSON, no timers). */
     serialize() {
       const seruni = state.system === 'seruni' ? state.planets : state.planetsOther;
@@ -853,6 +1052,10 @@ export function createWorld(random, opts = {}) {
         kala: kala.map((p) => p.discovered),
         anomaliesResolved: state.anomaliesResolved,
         chainArcsDone: state.chainArcsDone,
+        bossDefeated: state.bossDefeated,
+        codex: { ...state.codex },
+        speedrun: state.speedrun,
+        seruniTime: state.seruniTime,
       };
     },
     /** Restore a checkpoint made by serialize(); returns false when it is not one. */
@@ -890,6 +1093,14 @@ export function createWorld(random, opts = {}) {
       state.time = save.time;
       state.anomaliesResolved = save.anomaliesResolved ?? 0;
       state.chainArcsDone = save.chainArcsDone ?? 0;
+      state.bossDefeated = save.bossDefeated === true;
+      state.codex = (save.codex && typeof save.codex === 'object') ? { ...save.codex } : {};
+      speedrun = save.speedrun === true;
+      state.speedrun = speedrun;
+      state.seruniTime = typeof save.seruniTime === 'number' ? save.seruniTime : null;
+      // A checkpoint from before the guardian existed that already charted Tara
+      // counts as having beaten it — the win it earned stands.
+      if (kala[2] && kala[2].discovered) state.bossDefeated = true;
       state.camera.x = state.ship.x - 490;
       state.camera.y = state.ship.y - 240;
       log(`Perjalanan dilanjutkan — ${this.discovered()}/${TOTAL_PLANETS} dunia sudah terpetakan.`);

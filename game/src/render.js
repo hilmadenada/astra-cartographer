@@ -1,7 +1,7 @@
 // All painting: the starfield, the Seruni system, the ship, the HUD bar, the discovery-log
 // panel, the minimap and the title / pause / end screens. One canvas, fixed 1280x480 logical
 // size, scaled to the window by CSS. Pure drawing: it reads state, changes nothing.
-import { DIFFICULTY_ORDER, SHIP, SUN, TITLE_CONTINUE, UPGRADES, VIEW, WORLD, PALETTE, FONT } from './config.js';
+import { BOSS, CODEX, DIFFICULTY_ORDER, SHIP, SPEEDRUN, SUN, TITLE_CONTINUE, UPGRADES, VIEW, WORLD, PALETTE, FONT } from './config.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -51,6 +51,20 @@ export function createRenderer(canvas) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     const cam = state.camera;
+    // A far layer of big, soft stars that barely moves with the camera.
+    for (const s of state.starsFar || []) {
+      let x = (s.x - cam.x * 0.06) % VIEW.width;
+      let y = (s.y - cam.y * 0.06) % VIEW.height;
+      if (x < 0) x += VIEW.width;
+      if (y < 0) y += VIEW.height;
+      const tw = 0.4 + 0.3 * Math.sin(state.time * 0.9 + s.tw);
+      ctx.globalAlpha = tw * 0.28;
+      ctx.fillStyle = '#dfe8ff';
+      ctx.beginPath();
+      ctx.arc(x, y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     for (const s of state.stars) {
       const par = 0.15 + s.layer * 0.22;
       let x = (s.x - cam.x * par) % VIEW.width;
@@ -587,6 +601,108 @@ export function createRenderer(canvas) {
       }
     }
 
+    // The Relic Guardian: a big angular sentinel circling Tara, core exposed
+    // while it telegraphs its next attack.
+    if (state.boss) {
+      const b = state.boss;
+      const bp = toScreen(state, b.x, b.y);
+      // Telegraph: a dashed aim line to the locked shot position.
+      if (b.mode === 'telegraph') {
+        const ap = toScreen(state, b.aimX, b.aimY);
+        ctx.strokeStyle = 'rgba(255, 107, 107, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([10, 6]);
+        ctx.lineDashOffset = -state.time * 80;
+        ctx.beginPath();
+        ctx.moveTo(bp.x, bp.y);
+        ctx.lineTo(ap.x, ap.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(255, 107, 107, 0.6)';
+        ctx.beginPath();
+        ctx.arc(ap.x, ap.y, 18 + 4 * Math.sin(state.time * 8), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      // Rotating outer ring.
+      ctx.save();
+      ctx.translate(bp.x, bp.y);
+      ctx.rotate(state.time * 0.6);
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.7)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, BOSS.radius + 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.setLineDash([]);
+      // Angular body.
+      ctx.save();
+      ctx.translate(bp.x, bp.y);
+      ctx.rotate(Math.atan2(state.ship.y - b.y, state.ship.x - b.x));
+      const body = ctx.createLinearGradient(-BOSS.radius, 0, BOSS.radius, 0);
+      body.addColorStop(0, '#8a6a1a');
+      body.addColorStop(0.5, '#ffd166');
+      body.addColorStop(1, '#8a6a1a');
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.moveTo(BOSS.radius, 0);
+      ctx.lineTo(0, -BOSS.radius * 0.75);
+      ctx.lineTo(-BOSS.radius * 0.8, 0);
+      ctx.lineTo(0, BOSS.radius * 0.75);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 240, 180, 0.8)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+      // Core: dim while armoured, blazing while telegraphing (the weak point).
+      const coreGlow = b.vulnerable ? 0.95 : 0.45;
+      const core = ctx.createRadialGradient(bp.x, bp.y, 1, bp.x, bp.y, 16);
+      core.addColorStop(0, `rgba(255, 240, 200, ${coreGlow})`);
+      core.addColorStop(0.5, `rgba(255, 209, 102, ${coreGlow * 0.6})`);
+      core.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = b.vulnerable ? '#fff6d8' : '#ffd166';
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, b.vulnerable ? 7 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      // Health bar: 9 segments.
+      const bw = 72;
+      const bx = bp.x - bw / 2;
+      const by = bp.y - BOSS.radius - 26;
+      ctx.fillStyle = 'rgba(255,255,255,0.15)';
+      rr(ctx, bx, by, bw, 7, 3.5);
+      ctx.fill();
+      for (let h = 0; h < BOSS.hp; h += 1) {
+        ctx.fillStyle = h < b.hp ? '#ffd166' : 'rgba(255,255,255,0.12)';
+        ctx.fillRect(bx + 2 + h * ((bw - 4) / BOSS.hp), by + 1.5, (bw - 4) / BOSS.hp - 2, 4);
+      }
+      ctx.font = `800 11px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd166';
+      ctx.fillText(`👑 PENJAGA RELIK · FASE ${b.phase}`, bp.x, by - 6);
+      ctx.textAlign = 'left';
+    }
+    // Boss bolts: glowing red orbs.
+    for (const s of state.bossShots || []) {
+      const sp = toScreen(state, s.x, s.y);
+      const sg = ctx.createRadialGradient(sp.x, sp.y, 1, sp.x, sp.y, 12);
+      sg.addColorStop(0, 'rgba(255, 220, 220, 0.95)');
+      sg.addColorStop(0.4, 'rgba(255, 107, 107, 0.6)');
+      sg.addColorStop(1, 'rgba(255, 107, 107, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff6b6b';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Scan beam: a live line from the ship to the world being charted.
     if (state.scanning >= 0) {
       const p = state.planets[state.scanning];
@@ -628,6 +744,17 @@ export function createRenderer(canvas) {
       ctx.lineTo(w.x, w.y + 18);
       ctx.stroke();
     }
+
+    // Engine trail: fading embers behind the ship.
+    for (const t of state.trail || []) {
+      const tp = toScreen(state, t.x, t.y);
+      ctx.globalAlpha = Math.max(0, t.life / t.max) * 0.55;
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath();
+      ctx.arc(tp.x, tp.y, 1 + 2.5 * (t.life / t.max), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
 
     // The ship.
     const ship = state.ship;
@@ -764,7 +891,7 @@ export function createRenderer(canvas) {
     // Time + score.
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('WAKTU', x, 11);
+    ctx.fillText(state.speedrun ? 'SPEEDRUN' : 'WAKTU', x, 11);
     ctx.fillStyle = PALETTE.text;
     ctx.font = `700 13px ${FONT}`;
     ctx.fillText(fmtTime(state.time), x, 26);
@@ -1100,9 +1227,61 @@ export function createRenderer(canvas) {
     }
   }
 
+  // The codex: unlocked lore entries in two columns, locked ones as "???".
+  function drawCodex(state) {
+    ctx.fillStyle = 'rgba(3, 5, 14, 0.82)';
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    const bw = 900;
+    const bh = 440;
+    const bx = (VIEW.width - bw) / 2;
+    const by = 20;
+    ctx.fillStyle = PALETTE.panel;
+    rr(ctx, bx, by, bw, bh, 12);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.gold;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.gold;
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillText('📖 CODEX — CATATAN PENJELAJAH', VIEW.width / 2, by + 36);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `12px ${FONT}`;
+    const unlocked = CODEX.filter((e) => state.codex && state.codex[e.id]).length;
+    ctx.fillText(`${unlocked}/${CODEX.length} entri ditemukan — petakan dunia, tangkap komet, dan kalahkan Penjaga Relik untuk melengkapinya.`, VIEW.width / 2, by + 58);
+    ctx.textAlign = 'left';
+    const colW = (bw - 72) / 2;
+    const leftX = bx + 24;
+    const rightX = bx + 24 + colW + 24;
+    CODEX.forEach((entry, i) => {
+      const col = i < 7 ? 0 : 1;
+      const row = i < 7 ? i : i - 7;
+      const x = col === 0 ? leftX : rightX;
+      const y = by + 82 + row * 46;
+      const isOpen = state.codex && state.codex[entry.id];
+      ctx.fillStyle = isOpen ? PALETTE.gold : PALETTE.muted;
+      ctx.font = `800 12px ${FONT}`;
+      ctx.fillText(isOpen ? entry.title : '??? — belum ditemukan', x, y);
+      ctx.fillStyle = isOpen ? PALETTE.log : 'rgba(147, 163, 196, 0.6)';
+      ctx.font = `11px ${FONT}`;
+      wrapText(isOpen ? entry.text : 'Teruslah menjelajah — entri ini menanti ditemukan.', x, y + 15, colW, 13, 2);
+    });
+    ctx.textAlign = 'center';
+    ctx.fillStyle = PALETTE.accent;
+    ctx.font = `800 14px ${FONT}`;
+    ctx.fillText('— K / ESC / KLIK UNTUK MENUTUP —', VIEW.width / 2, by + bh - 16);
+    ctx.textAlign = 'left';
+  }
+
   function draw(screen, state, best, ui = {}) {
     ctx.clearRect(0, 0, VIEW.width, VIEW.height);
     drawBackground(state);
+    if (ui.codexOpen) {
+      // The codex reads over the world behind it, from the title or play screen.
+      drawWorld(state);
+      drawCodex(state);
+      return;
+    }
     if (screen === SCREEN_TITLE) {
       drawWorld(state);
       // Dim the world a touch so the title reads.
@@ -1125,7 +1304,7 @@ export function createRenderer(canvas) {
       ctx.fillText('Tambang asteroid untuk bijih. Merapat ke Stasiun Surya untuk mengisi bahan bakar.', VIEW.width / 2, 268);
       ctx.fillStyle = PALETTE.gold;
       ctx.font = `700 14px ${FONT}`;
-      ctx.fillText('✦ Baru: misi rantai anomali, Gerbang Warp ke Sistem Kala, drone bajak laut!', VIEW.width / 2, 292);
+      ctx.fillText('✦ Baru: misi rantai anomali, Gerbang Warp ke Sistem Kala, drone bajak laut — K untuk Codex!', VIEW.width / 2, 292);
       // Difficulty picker: keys 1-3, the saved choice highlighted.
       const diffId = ui.difficulty || 'normal';
       ctx.font = `700 14px ${FONT}`;
@@ -1142,6 +1321,9 @@ export function createRenderer(canvas) {
         ctx.fillText(label, dx, 322);
         dx += w + 24;
       });
+      const srLabel = `[R] SPEEDRUN: ${ui.speedrun ? 'ON' : 'OFF'}`;
+      ctx.fillStyle = ui.speedrun ? PALETTE.gold : PALETTE.muted;
+      ctx.fillText(srLabel, dx + 8, 322);
       // Continue button, when a checkpoint exists.
       const save = ui.save || null;
       const launchY = save ? 404 : 372;
@@ -1183,16 +1365,40 @@ export function createRenderer(canvas) {
           ? 'Kapal terbakar oleh korona Seruni.'
           : state.cause === 'drone'
             ? 'Kapal ditembak jatuh oleh bajak laut.'
-            : 'Lambung hancur — kapal karam di sabuk asteroid.';
+            : state.cause === 'boss'
+              ? 'Kapal dihancurkan oleh Penjaga Relik.'
+              : 'Lambung hancur — kapal karam di sabuk asteroid.';
       const charted = state.planets.filter((p) => p.discovered).length
         + (state.planetsOther || []).filter((p) => p.discovered).length;
       overlay('MISI GAGAL', [cause, `Dunia terpetakan: ${charted}/10   ·   Skor: ${state.score}   ·   Terbaik: ${best}`, 'Tekan Spasi / klik untuk mencoba lagi.'], PALETTE.red);
     } else if (screen === SCREEN_WIN) {
-      overlay('PETA BINTANG LENGKAP!', [
+      const lines = [
         'Kesepuluh dunia Seruni dan Kala terpetakan. Kamu Kartografer Bintang sejati.',
         `Skor: ${state.score}   ·   Bijih: ${state.ship.ore}   ·   Waktu: ${fmtTime(state.time)}   ·   Terbaik: ${best}`,
-        'Tekan Spasi / klik untuk menjelajah lagi.',
-      ], PALETTE.gold);
+      ];
+      if (state.bossDefeated) {
+        lines.push('👑 Penjaga Relik tumbang — cincin Kala menyerahkan rahasia terakhirnya. Inilah akhir yang sejati.');
+      }
+      if (state.speedrun) {
+        const par = SPEEDRUN.parTotal;
+        const under = state.time <= par;
+        const delta = fmtTime(Math.abs(Math.floor(state.time) - par));
+        lines.push(`SPEEDRUN: ${fmtTime(state.time)} vs par ${fmtTime(par)} — ${under ? `di bawah par ${delta}!` : `di atas par ${delta}.`}`);
+        if (state.seruniTime !== null) lines.push(`Parsial Seruni: ${fmtTime(state.seruniTime)} vs par ${fmtTime(SPEEDRUN.parSeruni)}`);
+        if (ui.bestSpeedrun != null) lines.push(`Waktu speedrun terbaik (${state.difficulty}): ${fmtTime(ui.bestSpeedrun)}`);
+      }
+      lines.push('Tekan Spasi / klik untuk menjelajah lagi.');
+      overlay('PETA BINTANG LENGKAP!', lines, PALETTE.gold);
+    }
+    // Warp transition flash: a white-cyan radial bloom that fades after the gate.
+    if (state.warpFlash > 0) {
+      const a = Math.min(0.45, state.warpFlash * 0.6);
+      const flash = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, 40, VIEW.width / 2, VIEW.height / 2, 760);
+      flash.addColorStop(0, `rgba(255, 255, 255, ${a})`);
+      flash.addColorStop(0.5, `rgba(87, 214, 255, ${a * 0.6})`);
+      flash.addColorStop(1, 'rgba(87, 214, 255, 0)');
+      ctx.fillStyle = flash;
+      ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     }
     ctx.textAlign = 'left';
   }

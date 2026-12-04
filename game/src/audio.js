@@ -12,15 +12,35 @@ export function createAudio() {
   let nextChordAt = 0;
   let nextTwinkleAt = 0;
 
-  // Slow space pad: one chord every 4 seconds, cycling Cmaj7 - Am7 - Fmaj7 - G6.
-  const CHORDS = [
-    [130.81, 164.81, 196.00, 246.94],
-    [110.00, 130.81, 164.81, 196.00],
-    [87.31, 130.81, 174.61, 220.00],
-    [98.00, 146.83, 196.00, 246.94],
-  ];
-  // High pentatonic sparkles, one every few seconds.
-  const TWINKLE = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+  // Two generative tracks: Seruni (bright Cmaj7-Am7-Fmaj7-G6 pads, pentatonic
+  // sparkles) and Kala (darker Am-F-Dm-E, slower, minor-pentatonic sparkles,
+  // heavier lowpass) — the track follows the system the ship is in.
+  const TRACKS = {
+    seruni: {
+      chords: [
+        [130.81, 164.81, 196.00, 246.94],
+        [110.00, 130.81, 164.81, 196.00],
+        [87.31, 130.81, 174.61, 220.00],
+        [98.00, 146.83, 196.00, 246.94],
+      ],
+      twinkle: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50],
+      chordEvery: 4,
+      filter: 900,
+    },
+    kala: {
+      chords: [
+        [110.00, 130.81, 164.81, 196.00],
+        [87.31, 130.81, 174.61, 220.00],
+        [73.42, 110.00, 146.83, 174.61],
+        [82.41, 123.47, 164.81, 207.65],
+      ],
+      twinkle: [440.00, 523.25, 587.33, 659.25, 783.99],
+      chordEvery: 5,
+      filter: 600,
+    },
+  };
+  let track = 'seruni';
+  let filterNode = null;
 
   function ensure() {
     if (!ctx) {
@@ -90,17 +110,18 @@ export function createAudio() {
   // Look-ahead scheduler: every 400 ms, queue whatever starts in the next second.
   function scheduleMusic() {
     if (!musicOn || !ctx) return;
+    const t = TRACKS[track];
     const now = ctx.currentTime;
     if (nextChordAt < now + 1.0) {
-      const chord = CHORDS[chordIndex % CHORDS.length];
+      const chord = t.chords[chordIndex % t.chords.length];
       chordIndex += 1;
       const t0 = Math.max(now + 0.05, nextChordAt);
       for (const f of chord) padNote(f, t0, 5.2, 0.045);
-      nextChordAt = t0 + 4;
+      nextChordAt = t0 + t.chordEvery;
     }
     if (nextTwinkleAt < now + 1.0) {
       const t0 = Math.max(now + 0.05, nextTwinkleAt);
-      twinkleNote(TWINKLE[Math.floor(Math.random() * TWINKLE.length)], t0);
+      twinkleNote(t.twinkle[Math.floor(Math.random() * t.twinkle.length)], t0);
       nextTwinkleAt = t0 + 2 + Math.random() * 3;
     }
   }
@@ -114,7 +135,8 @@ export function createAudio() {
     musicBus.gain.value = muted ? 0 : 1;
     const filter = c.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 900;
+    filter.frequency.value = TRACKS[track].filter;
+    filterNode = filter;
     musicBus.connect(filter);
     filter.connect(c.destination);
     nextChordAt = c.currentTime + 0.1;
@@ -122,8 +144,21 @@ export function createAudio() {
     musicTimer = setInterval(scheduleMusic, 400);
   }
 
+  /** Switch the music track to the system the ship is in ('seruni' or 'kala'). */
+  function setSystem(id) {
+    const next = id === 'kala' ? 'kala' : 'seruni';
+    if (next === track) return;
+    track = next;
+    chordIndex = 0;
+    if (ctx) nextChordAt = ctx.currentTime + 0.1;
+    if (filterNode && ctx) filterNode.frequency.setTargetAtTime(TRACKS[track].filter, ctx.currentTime, 0.5);
+  }
+
   return {
     unlock() { ensure(); startMusic(); },
+    setSystem,
+    /** The music track currently playing ('seruni' or 'kala'). */
+    track() { return track; },
     toggleMute() {
       muted = !muted;
       if (musicBus) musicBus.gain.value = muted ? 0 : 1;

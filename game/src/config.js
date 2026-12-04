@@ -208,3 +208,50 @@ export const DIFF_KEY = 'astra-cartographer.difficulty';
 
 /** The Continue button on the title screen, in logical (1280x480) coordinates. */
 export const TITLE_CONTINUE = { x: 440, y: 344, w: 400, h: 34 };
+
+/** The final boss: "Penjaga Relik" (the Relic Guardian), guarding Tara in Kala. */
+export const BOSS = {
+  name: 'Penjaga Relik',
+  hp: 9,
+  radius: 34,
+  orbit: 120, // distance from Tara it circles at
+  speed: 0.5, // orbital speed (radians/s)
+  damage: 8, // hull lost per boss shot
+  award: 200, // score bonus for defeating it
+  awakenRange: 420, // ship within this of Tara wakes it
+  // Phase 1 (hp 7-9): slow 3-way radial bursts. Phase 2 (hp 4-6): aimed bolts after
+  // a telegraph. Phase 3 (hp 1-3): both, faster.
+  phase2Hp: 6, // hp <= 6 enters phase 2
+  phase3Hp: 3, // hp <= 3 enters phase 3
+  burstInterval: 2.2,
+  burstSpeed: 120,
+  aimTelegraph: 0.9, // seconds the aim line shows before the bolt fires
+  aimSpeed: 260,
+  aimInterval: 2.6,
+  vulnerableMult: 2, // laser hits during a telegraph deal double damage
+};
+
+/** The codex: one lore entry per world, plus the gate, the comet and the guardian. */
+export const CODEX = [
+  { id: 'aruna', title: 'Aruna — Dunia Lava', text: 'Lautan lava Aruna tidak pernah benar-benar tenang. Para kartografer pertama mencatat bahwa bijih besinya murni karena gunung apinya meletus dalam irama — sekali setiap sebelas tahun, seperti detak jantung.' },
+  { id: 'bima', title: 'Bima — Dunia Debu', text: 'Badai debu merah Bima menyembunyikan kristal yang berdenyut pelan. Konon, kristal itu adalah serpihan dari bulan yang hancur saat Seruni masih muda.' },
+  { id: 'srikandi', title: 'Srikandi — Samudra Hijau', text: 'Samudra Srikandi berpendar hijau karena alga bio-lume yang menyimpan cahaya bintang di siang hari dan melepaskannya di malam hari. Airnya bisa diminum — dan bercahaya di dalam gelas.' },
+  { id: 'mahesa', title: 'Mahesa — Raksasa Gas', text: 'Raksasa gas Mahesa menyimpan Helium-3 di awannya, bahan bakar yang membuat koloni jauh bisa bertahan. Badainya lebih besar dari seluruh planet Aruna.' },
+  { id: 'candra', title: 'Candra — Bulan Es', text: 'Bulan es Candra adalah cermin Seruni: permukaannya yang mengilap memantulkan cahaya matahari ke sudut-sudut gelap sistem ini. Es air murninya cukup untuk seribu koloni.' },
+  { id: 'laras', title: 'Laras — Hutan Spora', text: 'Hutan spora ungu Laras bernyanyi dalam frekuensi rendah — terlalu rendah untuk telinga manusia, tapi kapal yang lewat merekamnya sebagai musik. Para ilmuwan masih memperdebatkan apakah itu bahasa.' },
+  { id: 'wisanggeni', title: 'Wisanggeni — Piringan Kuno', text: 'Piringan batu Wisanggeni adalah peninggalan peradaban yang hilang. Tidak ada yang tahu siapa yang mengukirnya — tapi ukirannya menunjukkan peta sepuluh dunia, termasuk tiga dunia yang belum ditemukan saat itu.' },
+  { id: 'nara', title: 'Nara — Kristal Kala', text: 'Kristal Kala di Nara tumbuh dari es, dan setiap kristal menyimpan satu detik cahaya Bintang Kala. Mengumpulkannya terasa seperti mengumpulkan kenangan matahari.' },
+  { id: 'vayu', title: 'Vayu — Raksasa Badai', text: 'Badai petir Vayu tidak pernah berhenti. Di tengah badai itu, gas yang terkumpul bisa mengisi tangki sebuah armada — kalau ada yang berani terbang cukup dekat.' },
+  { id: 'tara', title: 'Tara — Cincin Emas', text: 'Cincin emas Tara adalah makam sekaligus perpustakaan. Di tengahnya bersemayam Penjaga Relik — makhluk terakhir dari peradaban yang mengukir Wisanggeni.' },
+  { id: 'gate', title: 'Gerbang Warp', text: 'Gerbang ini lebih tua dari stasiun mana pun. Tidak ada yang membangunnya; ia ditemukan mengambang di timur laut Seruni, berdenyut seperti jantung yang menunggu.' },
+  { id: 'comet', title: 'Komet Emas', text: 'Komet ini melintas setiap lima puluh detik — tidak, setiap lima puluh tahun. Waktu di sekitarnya berjalan aneh, dan para kartografer memanfaatkan itu untuk mengumpulkan data.' },
+  { id: 'guardian', title: 'Penjaga Relik', text: 'Penjaga terakhir dari peradaban cincin. Ia tidak menyerang karena benci, melainkan karena tugas: hanya kartografer yang layak yang boleh membaca cincin Kala.' },
+];
+
+/** Speedrun challenge: a run timer with par times, shown on the win screen. */
+export const SPEEDRUN = {
+  parSeruni: 300, // 5:00 to chart Seruni's seven worlds
+  parTotal: 420, // 7:00 to chart all ten worlds
+  bestKey: 'astra-cartographer.speedrun-best',
+  toggleKey: 'astra-cartographer.speedrun',
+};

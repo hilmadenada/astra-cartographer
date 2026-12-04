@@ -40,6 +40,26 @@ function autopilot(world) {
   const ship = state.ship;
   const controls = { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null };
 
+  // The Relic Guardian blocks Tara's scan: fight it first, from a standoff of
+  // ~300 px — close enough for the laser (420 px reach), far enough that its
+  // bolts are easy to outrun. This runs before the scanning hold, so a scan
+  // stuck on guarded Tara never deadlocks the run.
+  if (state.system === 'kala' && state.boss) {
+    const b = state.boss;
+    const dd = Math.hypot(ship.x - b.x, ship.y - b.y);
+    state.targetPlanet = -1;
+    if (dd > 320) {
+      state.waypoint = { x: b.x, y: b.y };
+    } else if (dd < 240) {
+      state.waypoint = { x: ship.x + (ship.x - b.x), y: ship.y + (ship.y - b.y) };
+    } else {
+      state.waypoint = null;
+    }
+    controls.firing = true;
+    controls.fireAt = { x: b.x, y: b.y };
+    return controls;
+  }
+
   if (state.scanning >= 0) return controls; // hold still-ish while the scan runs
 
   // Docked at the station: buy the cheapest affordable upgrade we don't own yet,
@@ -55,7 +75,7 @@ function autopilot(world) {
   }
 
   // A pirate drone closing in gets shot first — three hits wreck it.
-  // (Drones guard Seruni only; in Kala there is nothing to shoot at.)
+  // (Drones guard Seruni only; in Kala the boss check above handles the fight.)
   if (state.system === 'seruni') {
     for (const d of state.drones) {
       const dd = Math.hypot(ship.x - d.x, ship.y - d.y);

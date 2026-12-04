@@ -5,10 +5,10 @@
 // ?seed=N fixes the star system. ?shot=start|play|survey|end (with &seed=N) stages that
 // scene instead of running the loop, paints it twice and sets window.__shotReady for a
 // screenshot.
-import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, STEP, TITLE_CONTINUE } from './config.js';
+import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_ANOMALY, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
-import { ACTION_CONFIRM, ACTION_CONTINUE, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, createInput } from './input.js';
+import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
+import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
@@ -108,6 +108,38 @@ function saveGuide() {
   }
 }
 
+/** The speedrun toggle on the title screen, kept between visits. */
+function readSpeedrun() {
+  try {
+    return window.localStorage.getItem(SPEEDRUN.toggleKey) === '1';
+  } catch {
+    return false;
+  }
+}
+function saveSpeedrun(v) {
+  try {
+    window.localStorage.setItem(SPEEDRUN.toggleKey, v ? '1' : '0');
+  } catch {
+    // Storage off: the toggle lasts this visit only.
+  }
+}
+
+/** The best speedrun time for one difficulty, in seconds (0 = none yet). */
+function readBestSpeedrun(diffId) {
+  try {
+    return Number.parseInt(window.localStorage.getItem(`${SPEEDRUN.bestKey}:${diffId}`) ?? '0', 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+function saveBestSpeedrun(value, diffId) {
+  try {
+    window.localStorage.setItem(`${SPEEDRUN.bestKey}:${diffId}`, String(value));
+  } catch {
+    // Storage off: the best time lasts this visit only.
+  }
+}
+
 function runShot(name) {
   const scene = stageShot(name, world);
   let painted = 0;
@@ -125,6 +157,9 @@ function runGame() {
   let screen = SCREEN_TITLE;
   let best = readBest();
   let difficulty = readDifficulty();
+  let speedrun = readSpeedrun();
+  let bestSpeedrun = readBestSpeedrun(difficulty);
+  let codexOpen = false;
   let save = readSave();
   let accumulator = 0;
   let last = performance.now();
@@ -135,6 +170,12 @@ function runGame() {
   // First-run guide: shown once, over the play screen, until Space / click or 15 s.
   let guide = false;
   let guideTime = 0;
+  // Debug handle for the automated playtest (harmless in normal play).
+  window.__ui = {
+    get codexOpen() { return codexOpen; },
+    get speedrun() { return speedrun; },
+    get bestSpeedrun() { return bestSpeedrun; },
+  };
 
   // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
   function announce(message) {
@@ -149,6 +190,7 @@ function runGame() {
 
   function startGame() {
     world.setDifficulty(difficulty);
+    world.setSpeedrun(speedrun);
     world.reset();
     clearSave();
     save = null;
@@ -197,6 +239,15 @@ function runGame() {
       best = world.state.score;
       saveBest(best);
     }
+    // A speedrun win records the best time for this difficulty.
+    if (world.state.speedrun) {
+      const t = Math.floor(world.state.time);
+      const prev = readBestSpeedrun(world.state.difficulty);
+      if (prev === 0 || t < prev) {
+        bestSpeedrun = t;
+        saveBestSpeedrun(t, world.state.difficulty);
+      }
+    }
     audio.win();
     announce(`Star chart complete! Score ${world.state.score}. Best ${best}.`);
   }
@@ -212,17 +263,29 @@ function runGame() {
       const muted = audio.toggleMute();
       announce(muted ? 'Sound off.' : 'Sound on.');
     }
+    if (actions & ACTION_CODEX) {
+      codexOpen = !codexOpen;
+      announce(codexOpen ? 'Codex dibuka.' : 'Codex ditutup.');
+    }
+    if (codexOpen) return; // While the codex is open, nothing else responds.
     if (actions & ACTION_SCAN) scanQueued = true;
     // On the title screen, keys 1-3 pick a difficulty and launch at it;
-    // C resumes the saved checkpoint.
+    // R toggles the speedrun challenge; C resumes the saved checkpoint.
     if (screen === SCREEN_TITLE) {
       const buy = input.takeBuy();
       if (buy === '1' || buy === '2' || buy === '3') {
         difficulty = buy === '1' ? 'easy' : buy === '3' ? 'hard' : 'normal';
         saveDifficulty(difficulty);
+        bestSpeedrun = readBestSpeedrun(difficulty);
         audio.unlock();
         startGame();
         return;
+      }
+      if (actions & ACTION_SPEEDRUN) {
+        speedrun = !speedrun;
+        saveSpeedrun(speedrun);
+        bestSpeedrun = readBestSpeedrun(difficulty);
+        announce(speedrun ? 'Speedrun aktif — par total 7:00.' : 'Speedrun nonaktif.');
       }
       if ((actions & ACTION_CONTINUE) && save) {
         audio.unlock();
@@ -247,6 +310,11 @@ function runGame() {
     if (!click) return;
     if (guide) {
       dismissGuide();
+      return;
+    }
+    if (codexOpen) {
+      codexOpen = false;
+      announce('Codex ditutup.');
       return;
     }
     if (screen === SCREEN_TITLE) {
@@ -301,10 +369,14 @@ function runGame() {
     if (events & EVENT_WARP) { audio.comet(); announce(`Gerbang Warp! Memasuki Sistem ${world.state.systemName}.`); }
     if (events & EVENT_DRONE) { audio.breakRock(); announce('Drone bajak laut hancur! +8 bijih.'); }
     if (events & EVENT_DRONE_HIT) { audio.hit(); announce('Drone menembak! Lambung -6.'); }
+    if (events & EVENT_BOSS) { audio.anomaly(); announce('Penjaga Relik terbangun! Kalahkan dengan laser.'); }
+    if (events & EVENT_BOSS_HIT) { audio.hit(); announce('Penjaga Relik menembak! Lambung -8.'); }
+    if (events & EVENT_BOSS_DEFEAT) { audio.comet(); announce('Penjaga Relik dikalahkan! +200 skor.'); }
   }
 
   function step() {
     if (guide) return; // The world waits while the first-run guide is up.
+    if (codexOpen && screen === SCREEN_PLAY) return; // The world waits while the codex is open.
     if (screen === SCREEN_TITLE) {
       world.step(STEP, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, true);
       return;
@@ -356,7 +428,9 @@ function runGame() {
       }
     }
     world.state.guide = guide;
-    renderer.draw(screen, world.state, best, { difficulty, save });
+    // The music follows the system: Seruni's bright track, Kala's darker one.
+    audio.setSystem(world.state.system);
+    renderer.draw(screen, world.state, best, { difficulty, save, speedrun, codexOpen, bestSpeedrun: bestSpeedrun || null });
   }
 
   // Leaving the tab pauses a running game rather than letting it drift unseen.
