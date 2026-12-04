@@ -6,9 +6,10 @@
 // scene instead of running the loop, paints it twice and sets window.__shotReady for a
 // screenshot.
 import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE } from './config.js';
+import { dailyBest, dailyBrief, dailyClock, dailyComplete, dailyCountdown, dailyGoalText, dailyKey, dailyMarkDone, dailyProgress, dailySaveBest, dailyStreak, dailySummary } from './daily.js';
 import { createRandom } from './random.js';
 import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
-import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
+import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
@@ -69,7 +70,7 @@ function clearSave() {
   }
 }
 
-const world = createWorld(createRandom(seed), { difficulty: readDifficulty() });
+let world = createWorld(createRandom(seed), { difficulty: readDifficulty() });
 const renderer = createRenderer(canvas);
 const audio = createAudio();
 // Debug handles for the automated playtest (harmless in normal play).
@@ -159,6 +160,10 @@ function runGame() {
   let difficulty = readDifficulty();
   let speedrun = readSpeedrun();
   let bestSpeedrun = readBestSpeedrun(difficulty);
+  // The daily challenge: today's brief while a daily run is on, else null.
+  let daily = null;
+  let dailyBestToday = dailyBest(window.localStorage, dailyKey(new Date()));
+  let dailyStreakToday = dailyStreak(window.localStorage, dailyKey(new Date()));
   let codexOpen = false;
   let save = readSave();
   let accumulator = 0;
@@ -175,6 +180,7 @@ function runGame() {
     get codexOpen() { return codexOpen; },
     get speedrun() { return speedrun; },
     get bestSpeedrun() { return bestSpeedrun; },
+    get daily() { return daily; },
   };
 
   // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
@@ -221,12 +227,49 @@ function runGame() {
     announce('Perjalanan dilanjutkan. Chart the remaining worlds.');
   }
 
+  /** A fresh world from one seed, so a daily run plays the same system for everyone that day. */
+  function freshWorld(seedValue) {
+    world = createWorld(createRandom(seedValue), { difficulty });
+    window.__world = world;
+  }
+
+  /** Start today's daily challenge: a fresh world from the day's seed, normal rules, daily target. */
+  function startDaily() {
+    daily = dailyBrief(dailyKey(new Date()));
+    dailyBestToday = dailyBest(window.localStorage, daily.key);
+    dailyStreakToday = dailyStreak(window.localStorage, daily.key);
+    freshWorld(daily.seed);
+    world.setDifficulty(difficulty);
+    world.setSpeedrun(false);
+    world.reset();
+    clearSave();
+    save = null;
+    saveTimer = 0;
+    accumulator = 0;
+    scanQueued = false;
+    guide = !readGuide();
+    guideTime = 0;
+    if (anomalyFast) world.state.anomalyTimer = 2;
+    screen = SCREEN_PLAY;
+    announce(`Tantangan harian ${daily.label}: ${dailyGoalText(daily)}`);
+  }
+
+  /** Bank a daily run's score as today's best, when it beats it. */
+  function bankDailyBest() {
+    if (!daily) return;
+    if (world.state.score > dailyBestToday) {
+      dailyBestToday = world.state.score;
+      dailySaveBest(window.localStorage, daily.key, dailyBestToday);
+    }
+  }
+
   function endGame() {
     screen = SCREEN_OVER;
     if (world.state.score > best) {
       best = world.state.score;
       saveBest(best);
     }
+    bankDailyBest();
     audio.over();
     announce(`Mission failed. Score ${world.state.score}. Best ${best}.`);
   }
@@ -248,8 +291,16 @@ function runGame() {
         saveBestSpeedrun(t, world.state.difficulty);
       }
     }
+    // A daily win banks today's best, marks the day finished and grows the streak.
+    if (daily) {
+      bankDailyBest();
+      dailyMarkDone(window.localStorage, daily.key);
+      dailyStreakToday = dailyStreak(window.localStorage, daily.key);
+    }
     audio.win();
-    announce(`Star chart complete! Score ${world.state.score}. Best ${best}.`);
+    announce(daily
+      ? `Tantangan harian selesai! Skor ${world.state.score}. Terbaik hari ini ${dailyBestToday}. Streak ${dailyStreakToday} hari.`
+      : `Star chart complete! Score ${world.state.score}. Best ${best}.`);
   }
 
   function handleActions() {
@@ -279,6 +330,11 @@ function runGame() {
         bestSpeedrun = readBestSpeedrun(difficulty);
         audio.unlock();
         startGame();
+        return;
+      }
+      if (actions & ACTION_DAILY) {
+        audio.unlock();
+        startDaily();
         return;
       }
       if (actions & ACTION_SPEEDRUN) {
@@ -354,6 +410,7 @@ function runGame() {
 
   function playEvents(events) {
     if (events & EVENT_SCAN) audio.scan();
+    if (daily && (events & EVENT_SCAN)) world.log(dailySummary(daily, dailyProgress(world.state)));
     if (events & EVENT_PICKUP) audio.pickup();
     if (events & EVENT_HIT) {
       audio.hit();
@@ -397,6 +454,15 @@ function runGame() {
     if (events & EVENT_WIN) winGame();
     else if (events & EVENT_OVER) endGame();
     else if (events & EVENT_HIT) announce(world.state.ship.hull <= 30 ? 'Hull critical!' : 'Asteroid hit!');
+    // A daily run is won the moment its target is met, not at ten worlds.
+    if (daily && screen === SCREEN_PLAY && !world.state.over && !world.state.won) {
+      const prog = dailyProgress(world.state);
+      if (dailyComplete(prog, daily)) {
+        world.state.won = true;
+        world.state.score = world.score() + daily.bonus;
+        winGame();
+      }
+    }
   }
 
   function frame(now) {
@@ -430,7 +496,14 @@ function runGame() {
     world.state.guide = guide;
     // The music follows the system: Seruni's bright track, Kala's darker one.
     audio.setSystem(world.state.system);
-    renderer.draw(screen, world.state, best, { difficulty, save, speedrun, codexOpen, bestSpeedrun: bestSpeedrun || null });
+    const present = new Date();
+    const today = dailyBrief(dailyKey(present));
+    const left = dailyCountdown(present);
+    renderer.draw(screen, world.state, best, {
+      difficulty, save, speedrun, codexOpen, bestSpeedrun: bestSpeedrun || null,
+      daily, today, todayBest: dailyBestToday, todayStreak: dailyStreakToday,
+      dailyLeft: left, dailyClock: dailyClock(left),
+    });
   }
 
   // Leaving the tab pauses a running game rather than letting it drift unseen.

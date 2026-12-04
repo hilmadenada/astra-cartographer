@@ -923,7 +923,7 @@ export function createRenderer(canvas) {
     void best;
   }
 
-  function drawPanel(state) {
+  function drawPanel(state, ui = {}) {
     ctx.fillStyle = PALETTE.panel;
     ctx.fillRect(PANEL_X, HUD_H + 1, VIEW.width - PANEL_X, VIEW.height - HUD_H - 1);
     ctx.fillStyle = PALETTE.panelEdge;
@@ -936,16 +936,18 @@ export function createRenderer(canvas) {
     // Objective.
     ctx.fillStyle = PALETTE.gold;
     ctx.font = `800 11px ${FONT}`;
-    ctx.fillText('✦ MISI', px, HUD_H + 20);
+    ctx.fillText(ui.daily ? '✦ TANTANGAN HARIAN' : '✦ MISI', px, HUD_H + 20);
     const found = state.planets.filter((p) => p.discovered).length
       + (state.planetsOther || []).filter((p) => p.discovered).length;
     ctx.fillStyle = PALETTE.text;
     ctx.font = `12px ${FONT}`;
     const objective = state.won
       ? 'Peta bintang lengkap!'
-      : found === 0
-        ? 'Terbang ke planet, tekan E untuk memindai.'
-        : `Petakan ${10 - found} dunia lagi untuk melengkapi peta.`;
+      : ui.daily
+        ? `Tantangan harian — ${found}/${ui.daily.planets} dunia · ${state.ship.ore}/${ui.daily.ore} bijih.`
+        : found === 0
+          ? 'Terbang ke planet, tekan E untuk memindai.'
+          : `Petakan ${10 - found} dunia lagi untuk melengkapi peta.`;
     wrapText(objective, px, HUD_H + 38, pw, 15);
     let y = HUD_H + 62;
     // Target info.
@@ -1304,7 +1306,7 @@ export function createRenderer(canvas) {
       ctx.fillText('Tambang asteroid untuk bijih. Merapat ke Stasiun Surya untuk mengisi bahan bakar.', VIEW.width / 2, 268);
       ctx.fillStyle = PALETTE.gold;
       ctx.font = `700 14px ${FONT}`;
-      ctx.fillText('✦ Baru: misi rantai anomali, Gerbang Warp ke Sistem Kala, drone bajak laut — K untuk Codex!', VIEW.width / 2, 292);
+      ctx.fillText('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!', VIEW.width / 2, 292);
       // Difficulty picker: keys 1-3, the saved choice highlighted.
       const diffId = ui.difficulty || 'normal';
       ctx.font = `700 14px ${FONT}`;
@@ -1347,13 +1349,20 @@ export function createRenderer(canvas) {
         ctx.font = `700 14px ${FONT}`;
         ctx.fillText(`Skor terbaik: ${best}`, VIEW.width / 2, launchY + 28);
       }
+      if (ui.today) {
+        const bestTxt = ui.todayBest > 0 ? `terbaik ${ui.todayBest}` : 'belum ada skor hari ini';
+        const streakTxt = ui.todayStreak > 0 ? ` · streak ${ui.todayStreak} hari` : '';
+        ctx.fillStyle = PALETTE.gold;
+        ctx.font = `700 13px ${FONT}`;
+        ctx.fillText(`[T] TANTANGAN HARIAN — ${ui.today.label}: ${ui.today.planets} dunia, ${ui.today.ore} bijih · ${bestTxt}${streakTxt} · hari baru ${ui.dailyClock || ''}`, VIEW.width / 2, 460);
+      }
       ctx.textAlign = 'left';
       return;
     }
     drawWorld(state);
     drawTargetArrow(state);
     drawHUD(state, best);
-    drawPanel(state);
+    drawPanel(state, ui);
     drawHint(state);
     if (screen === SCREEN_PLAY && state.guide) drawGuide();
     if (screen === SCREEN_PAUSED) {
@@ -1370,12 +1379,20 @@ export function createRenderer(canvas) {
               : 'Lambung hancur — kapal karam di sabuk asteroid.';
       const charted = state.planets.filter((p) => p.discovered).length
         + (state.planetsOther || []).filter((p) => p.discovered).length;
-      overlay('MISI GAGAL', [cause, `Dunia terpetakan: ${charted}/10   ·   Skor: ${state.score}   ·   Terbaik: ${best}`, 'Tekan Spasi / klik untuk mencoba lagi.'], PALETTE.red);
+      const overLines = [cause, `Dunia terpetakan: ${charted}/10   ·   Skor: ${state.score}   ·   Terbaik: ${best}`];
+      if (ui.daily) overLines.push(`Tantangan harian: ${charted}/${ui.daily.planets} dunia · ${state.ship.ore}/${ui.daily.ore} bijih — target belum tercapai.`);
+      overLines.push('Tekan Spasi / klik untuk mencoba lagi.');
+      overlay('MISI GAGAL', overLines, PALETTE.red);
     } else if (screen === SCREEN_WIN) {
       const lines = [
-        'Kesepuluh dunia Seruni dan Kala terpetakan. Kamu Kartografer Bintang sejati.',
+        ui.daily
+          ? `Tantangan harian ${ui.daily.label} selesai — target tercapai!`
+          : 'Kesepuluh dunia Seruni dan Kala terpetakan. Kamu Kartografer Bintang sejati.',
         `Skor: ${state.score}   ·   Bijih: ${state.ship.ore}   ·   Waktu: ${fmtTime(state.time)}   ·   Terbaik: ${best}`,
       ];
+      if (ui.daily) {
+        lines.push(`Bonus harian +${ui.daily.bonus} skor · terbaik hari ini: ${ui.dailyBest} · streak ${ui.todayStreak} hari.`);
+      }
       if (state.bossDefeated) {
         lines.push('👑 Penjaga Relik tumbang — cincin Kala menyerahkan rahasia terakhirnya. Inilah akhir yang sejati.');
       }
@@ -1388,7 +1405,7 @@ export function createRenderer(canvas) {
         if (ui.bestSpeedrun != null) lines.push(`Waktu speedrun terbaik (${state.difficulty}): ${fmtTime(ui.bestSpeedrun)}`);
       }
       lines.push('Tekan Spasi / klik untuk menjelajah lagi.');
-      overlay('PETA BINTANG LENGKAP!', lines, PALETTE.gold);
+      overlay(ui.daily ? 'TANTANGAN HARIAN SELESAI!' : 'PETA BINTANG LENGKAP!', lines, PALETTE.gold);
     }
     // Warp transition flash: a white-cyan radial bloom that fades after the gate.
     if (state.warpFlash > 0) {
