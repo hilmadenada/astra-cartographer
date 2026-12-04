@@ -5,10 +5,10 @@
 // ?seed=N fixes the star system. ?shot=start|play|survey|end (with &seed=N) stages that
 // scene instead of running the loop, paints it twice and sets window.__shotReady for a
 // screenshot.
-import { BEST_KEY, GUIDE_KEY, STEP } from './config.js';
+import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, STEP, TITLE_CONTINUE } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_ANOMALY, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WIN } from './world.js';
-import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, createInput } from './input.js';
+import { createWorld, EVENT_ANOMALY, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
+import { ACTION_CONFIRM, ACTION_CONTINUE, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
@@ -25,7 +25,51 @@ const anomalyFast = params.get('anomaly') === 'fast';
 
 const canvas = document.getElementById('game');
 const status = document.getElementById('status');
-const world = createWorld(createRandom(seed));
+
+/** The difficulty picked on the title screen, kept between visits. */
+function readDifficulty() {
+  try {
+    const d = window.localStorage.getItem(DIFF_KEY);
+    return d === 'easy' || d === 'hard' ? d : 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+function saveDifficulty(id) {
+  try {
+    window.localStorage.setItem(DIFF_KEY, id);
+  } catch {
+    // Storage off: the choice lasts this visit only.
+  }
+}
+
+/** A run checkpoint: read, written every few seconds of play, cleared on a win. */
+function readSave() {
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const save = JSON.parse(raw);
+    return save && save.v === 1 ? save : null;
+  } catch {
+    return null;
+  }
+}
+function saveSave(save) {
+  try {
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // Storage off: no checkpoint this visit.
+  }
+}
+function clearSave() {
+  try {
+    window.localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+const world = createWorld(createRandom(seed), { difficulty: readDifficulty() });
 const renderer = createRenderer(canvas);
 const audio = createAudio();
 // Debug handles for the automated playtest (harmless in normal play).
@@ -80,9 +124,14 @@ function runGame() {
   const input = createInput(canvas);
   let screen = SCREEN_TITLE;
   let best = readBest();
+  let difficulty = readDifficulty();
+  let save = readSave();
   let accumulator = 0;
   let last = performance.now();
   let scanQueued = false;
+  // A checkpoint is written every few seconds of play (and the run's save is
+  // cleared on a win, so Continue never offers a finished run).
+  let saveTimer = 0;
   // First-run guide: shown once, over the play screen, until Space / click or 15 s.
   let guide = false;
   let guideTime = 0;
@@ -99,14 +148,35 @@ function runGame() {
   }
 
   function startGame() {
+    world.setDifficulty(difficulty);
     world.reset();
+    clearSave();
+    save = null;
+    saveTimer = 0;
     accumulator = 0;
     scanQueued = false;
     guide = !readGuide();
     guideTime = 0;
     if (anomalyFast) world.state.anomalyTimer = 2;
     screen = SCREEN_PLAY;
-    announce(guide ? 'Panduan awal. Tekan Spasi atau klik untuk mulai bermain.' : 'Playing. Chart all seven worlds of the Seruni system.');
+    announce(guide ? 'Panduan awal. Tekan Spasi atau klik untuk mulai bermain.' : 'Playing. Chart all ten worlds of the Seruni and Kala systems.');
+  }
+
+  function continueGame() {
+    if (!save) return;
+    if (!world.loadSave(save)) {
+      save = null;
+      clearSave();
+      announce('Checkpoint tidak bisa dibaca — mulai dari awal.');
+      return;
+    }
+    saveTimer = 0;
+    accumulator = 0;
+    scanQueued = false;
+    guide = false;
+    if (anomalyFast) world.state.anomalyTimer = 2;
+    screen = SCREEN_PLAY;
+    announce('Perjalanan dilanjutkan. Chart the remaining worlds.');
   }
 
   function endGame() {
@@ -121,6 +191,8 @@ function runGame() {
 
   function winGame() {
     screen = SCREEN_WIN;
+    clearSave();
+    save = null;
     if (world.state.score > best) {
       best = world.state.score;
       saveBest(best);
@@ -141,6 +213,23 @@ function runGame() {
       announce(muted ? 'Sound off.' : 'Sound on.');
     }
     if (actions & ACTION_SCAN) scanQueued = true;
+    // On the title screen, keys 1-3 pick a difficulty and launch at it;
+    // C resumes the saved checkpoint.
+    if (screen === SCREEN_TITLE) {
+      const buy = input.takeBuy();
+      if (buy === '1' || buy === '2' || buy === '3') {
+        difficulty = buy === '1' ? 'easy' : buy === '3' ? 'hard' : 'normal';
+        saveDifficulty(difficulty);
+        audio.unlock();
+        startGame();
+        return;
+      }
+      if ((actions & ACTION_CONTINUE) && save) {
+        audio.unlock();
+        continueGame();
+        return;
+      }
+    }
     if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER || screen === SCREEN_WIN)) {
       audio.unlock();
       startGame();
@@ -160,7 +249,19 @@ function runGame() {
       dismissGuide();
       return;
     }
-    if (screen === SCREEN_TITLE || screen === SCREEN_OVER || screen === SCREEN_WIN) {
+    if (screen === SCREEN_TITLE) {
+      audio.unlock();
+      // The Continue button resumes the checkpoint; anywhere else starts fresh.
+      if (save
+        && click.x >= TITLE_CONTINUE.x && click.x <= TITLE_CONTINUE.x + TITLE_CONTINUE.w
+        && click.y >= TITLE_CONTINUE.y && click.y <= TITLE_CONTINUE.y + TITLE_CONTINUE.h) {
+        continueGame();
+      } else {
+        startGame();
+      }
+      return;
+    }
+    if (screen === SCREEN_OVER || screen === SCREEN_WIN) {
       audio.unlock();
       startGame();
       return;
@@ -195,8 +296,11 @@ function runGame() {
     if (events & EVENT_DOCK) audio.dock();
     if (events & EVENT_FUEL_LOW) audio.fuelLow();
     if (events & EVENT_BUY) { audio.buy(); announce('Upgrade terpasang!'); }
-    if (events & EVENT_COMET) { audio.comet(); announce('Komet Emas ditangkap! +15 data, +10 bijih.'); }
+    if (events & EVENT_COMET) { audio.comet(); announce('Komet Emas ditangkap!'); }
     if (events & EVENT_ANOMALY) { audio.anomaly(); announce('Anomali diselesaikan! Bonus masuk.'); }
+    if (events & EVENT_WARP) { audio.comet(); announce(`Gerbang Warp! Memasuki Sistem ${world.state.systemName}.`); }
+    if (events & EVENT_DRONE) { audio.breakRock(); announce('Drone bajak laut hancur! +8 bijih.'); }
+    if (events & EVENT_DRONE_HIT) { audio.hit(); announce('Drone menembak! Lambung -6.'); }
   }
 
   function step() {
@@ -242,8 +346,17 @@ function runGame() {
     } else {
       accumulator = 0;
     }
+    // Checkpoint autosave while playing: the run survives a closed tab.
+    if (screen === SCREEN_PLAY && !world.state.over && !world.state.won) {
+      saveTimer += dtMs / 1000;
+      if (saveTimer >= 5) {
+        saveTimer = 0;
+        save = world.serialize();
+        saveSave(save);
+      }
+    }
     world.state.guide = guide;
-    renderer.draw(screen, world.state, best);
+    renderer.draw(screen, world.state, best, { difficulty, save });
   }
 
   // Leaving the tab pauses a running game rather than letting it drift unseen.

@@ -116,8 +116,95 @@ export const PALETTE = {
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
+/** The Kala system: three worlds past the warp gate, each with its own resource and story. */
+export const KALA_PLANETS = [
+  { name: 'Nara',   orbit: 420,  size: 36, color: '#7fe8ff', dark: '#2a7a9a', speed: 0.018, angle: 1.1,  kind: 'ice',   resource: 'Kristal Kala',  note: 'Kristal biru yang tumbuh dari es — menyimpan cahaya Bintang Kala.' },
+  { name: 'Vayu',   orbit: 680,  size: 52, color: '#c78bfa', dark: '#5e2f8a', speed: 0.012, angle: 3.6,  kind: 'gas',   resource: 'Gas Badai',      note: 'Raksasa gas ungu; badai petirnya tak pernah berhenti.' },
+  { name: 'Tara',   orbit: 980,  size: 30, color: '#ffd166', dark: '#8a6a1a', speed: 0.009, angle: 5.0,  kind: 'relic', resource: 'Cincin Kala',    note: 'Piringan cincin emas — peninggalan lain peradaban yang hilang.' },
+];
+
+/** Worlds to chart in total: seven in Seruni, three in Kala. */
+export const TOTAL_PLANETS = PLANETS.length + KALA_PLANETS.length;
+
+/** The warp gate: fly into it to cross between the Seruni and Kala systems. */
+export const GATE = { x: 2960, y: 320, radius: 70 };
+
+/** Difficulty modes, picked on the title screen and kept between visits. */
+export const DIFFICULTY = {
+  easy:   { id: 'easy',   label: 'MUDAH',  fuelBurn: 0.7, hullMax: 125, anomalyInterval: 35, cometMult: 1.25, desc: 'Bahan bakar irit, lambung kuat' },
+  normal: { id: 'normal', label: 'NORMAL', fuelBurn: 1.0, hullMax: 100, anomalyInterval: 45, cometMult: 1.0,  desc: 'Seimbang — seperti biasa' },
+  hard:   { id: 'hard',   label: 'SULIT',  fuelBurn: 1.4, hullMax: 80,  anomalyInterval: 60, cometMult: 0.8,  desc: 'Bahan bakar boros, lambung rapuh' },
+};
+export const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
+
+/**
+ * Chained anomaly arcs: three-step story missions. Resolving two ordinary
+ * anomalies starts the next arc; each step's completion spawns the next, with
+ * escalating rewards, and the final step pays a big bonus. A step left to fade
+ * breaks the chain.
+ */
+export const CHAIN_ARCS = [
+  {
+    id: 'penjaga', name: 'Sinyal Penjaga Kuno',
+    steps: [
+      { kind: 'signal', name: 'Sinyal Penjaga 1/3', hint: 'Dekati lalu tahan E untuk mengurai sinyal', data: 20, ore: 0 },
+      { kind: 'signal', name: 'Sinyal Penjaga 2/3', hint: 'Sinyal berikutnya lebih kuat — tahan E', data: 30, ore: 0 },
+      { kind: 'debris', name: 'Inti Penjaga 3/3', hint: 'Terbang menembusnya untuk mengambil inti', data: 0, ore: 18 },
+    ],
+    finalBonus: { data: 25, ore: 0 },
+    finalText: 'Rantai selesai: Penjaga Kuno memberi peta bintangnya! +25 data.',
+  },
+  {
+    id: 'armada', name: 'Puing Armada Hilang',
+    steps: [
+      { kind: 'debris', name: 'Puing Armada 1/3', hint: 'Terbang menembusnya untuk mengambil relik', data: 0, ore: 12 },
+      { kind: 'signal', name: 'Sinyal Armada 2/3', hint: 'Dekati lalu tahan E untuk mengurai sinyal', data: 25, ore: 0 },
+      { kind: 'storm', name: 'Badai Armada 3/3', hint: 'Terbang menembusnya: +data, tapi lambung terkikis', data: 15, ore: 0 },
+    ],
+    finalBonus: { data: 0, ore: 15 },
+    finalText: 'Rantai selesai: kargo Armada Hilang ditemukan! +15 bijih.',
+  },
+  {
+    id: 'badai', name: 'Badai Berantai',
+    steps: [
+      { kind: 'storm', name: 'Badai Berantai 1/3', hint: 'Terbang menembusnya: +data, tapi lambung terkikis', data: 15, ore: 0 },
+      { kind: 'debris', name: 'Puing Badai 2/3', hint: 'Terbang menembusnya untuk mengambil relik', data: 0, ore: 16 },
+      { kind: 'signal', name: 'Mata Badai 3/3', hint: 'Dekati lalu tahan E untuk mengurai sinyal', data: 35, ore: 0 },
+    ],
+    finalBonus: { data: 20, ore: 0 },
+    finalText: 'Rantai selesai: mata badai menyerahkan datanya! +20 data.',
+  },
+];
+
+/**
+ * Pirate drones: slow, telegraphed hunters guarding Bima and Mahesa. They close
+ * in when the ship comes near and shoot for small hull damage; the mining laser
+ * destroys one in three hits, and a wreck pays ore.
+ */
+export const DRONES = {
+  count: 2,
+  homePlanets: [1, 3], // Bima and Mahesa
+  speed: 70, // far slower than the ship, so the player can always escape
+  aggroRange: 320,
+  hitRange: 42,
+  damage: 6,
+  cooldown: 1.5, // seconds between a drone's shots
+  hp: 3, // laser hits to destroy one
+  oreReward: 8,
+  respawn: 45, // seconds until a destroyed drone is replaced
+};
+
 /** Where the best score is kept between visits (this browser only). */
 export const BEST_KEY = 'astra-cartographer.best';
 
 /** Whether the first-run guide has been shown (this browser only). */
 export const GUIDE_KEY = 'astra-cartographer.seen-guide';
+
+/** A saved run checkpoint (this browser only). */
+export const SAVE_KEY = 'astra-cartographer.save';
+
+/** The difficulty picked on the title screen (this browser only). */
+export const DIFF_KEY = 'astra-cartographer.difficulty';
+
+/** The Continue button on the title screen, in logical (1280x480) coordinates. */
+export const TITLE_CONTINUE = { x: 440, y: 344, w: 400, h: 34 };

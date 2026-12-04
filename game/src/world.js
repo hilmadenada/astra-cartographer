@@ -1,7 +1,7 @@
 // The Seruni system: one ship, seven chartable worlds, an asteroid belt, a solar station,
 // fuel, hull, ore and a discovery log. The world advances in fixed steps; the renderer only
 // paints what is here. Nothing here touches the DOM.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, COMET, FUEL, HULL_HIT, INVULNERABLE, ORE_PICKUP, PLANETS, SCORE, SHIP, STATION, SUN, UPGRADES, WORLD, START } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, CHAIN_ARCS, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, STATION, SUN, TOTAL_PLANETS, UPGRADES, WORLD, START } from './config.js';
 import { range } from './random.js';
 
 export const EVENT_SCAN = 1;
@@ -16,17 +16,23 @@ export const EVENT_BREAK = 256;
 export const EVENT_BUY = 512;
 export const EVENT_COMET = 1024;
 export const EVENT_ANOMALY = 2048;
+export const EVENT_WARP = 4096;
+export const EVENT_DRONE = 8192;
+export const EVENT_DRONE_HIT = 16384;
 
 const LASER_SPEED = 900;
 const LASER_RANGE = 520;
 const FIRE_COOLDOWN = 0.18;
 const SUN_HEAT = 5; // hull lost per second inside the sun's heat ring
 
-export function createWorld(random) {
+export function createWorld(random, opts = {}) {
   const state = {};
   let fireTimer = 0;
   let fuelWarned = false;
   let docked = false;
+  // Difficulty shapes fuel burn, hull, anomaly pace and comet value; it can be
+  // changed from the title screen between runs, and a loaded save restores its own.
+  let diff = DIFFICULTY[opts.difficulty] ?? DIFFICULTY.normal;
 
   function reset() {
     fireTimer = 0;
@@ -37,10 +43,16 @@ export function createWorld(random) {
     state.won = false;
     state.cause = '';
     state.score = 0;
+    state.difficulty = diff.id;
+    state.anomalyInterval = diff.anomalyInterval;
+    state.system = 'seruni';
+    state.systemName = 'SERUNI';
+    state.sunColor = '#ffc857';
+    state.gate = { ...GATE };
     state.ship = {
       x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2,
-      fuel: START.fuel, hull: START.hull, ore: START.ore, data: START.data,
-      fuelMax: 100, hullMax: 100,
+      fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data,
+      fuelMax: 100, hullMax: diff.hullMax,
       upgrades: { tank: false, shield: false, laser: false, scanner: false },
       invulnerable: 0, thrusting: false,
     };
@@ -56,6 +68,22 @@ export function createWorld(random) {
       ...p, angle: p.angle, discovered: false, scanProgress: 0,
       x: SUN.x + Math.cos(p.angle) * p.orbit, y: SUN.y + Math.sin(p.angle) * p.orbit,
     }));
+    // The Kala system waits past the warp gate: same sun's heart, three new worlds.
+    state.planetsKala = KALA_PLANETS.map((p) => ({
+      ...p, angle: p.angle, discovered: false, scanProgress: 0,
+      x: SUN.x + Math.cos(p.angle) * p.orbit, y: SUN.y + Math.sin(p.angle) * p.orbit,
+    }));
+    state.planetsOther = state.planetsKala;
+    // Chained anomaly arcs: every third resolved anomaly starts the next arc.
+    state.anomaliesResolved = 0;
+    state.chainActive = false;
+    state.chainArc = 0; // which arc starts next
+    state.chainStep = 0; // step inside the active arc (0-2)
+    state.chainArcsDone = 0;
+    // Pirate drones guard Bima and Mahesa.
+    state.drones = [];
+    state.droneTimer = DRONES.respawn;
+    for (const home of DRONES.homePlanets) spawnDrone(home);
     state.station = { ...STATION, x: 0, y: 0 };
     moveStation(0);
     state.asteroids = [];
@@ -101,8 +129,21 @@ export function createWorld(random) {
         state.stars.push({ x: random() * WORLD.width, y: random() * WORLD.height, layer, size: range(random, 0.6, 1.4 + layer * 0.5), tw: range(random, 0, Math.PI * 2) });
       }
     }
-    log('Misi dimulai — petakan ketujuh dunia Seruni.');
+    log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
+    log('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
+  }
+
+  /** A pirate drone appears near its home planet, hunting for the ship. */
+  function spawnDrone(home) {
+    const p = state.planets[home];
+    if (!p) return;
+    const a = range(random, 0, Math.PI * 2);
+    state.drones.push({
+      x: p.x + Math.cos(a) * 150, y: p.y + Math.sin(a) * 150,
+      vx: 0, vy: 0, home, hp: DRONES.hp, cooldown: 0, aggro: false, warned: false,
+      orbit: range(random, 0, Math.PI * 2),
+    });
   }
 
   function log(text) {
@@ -205,7 +246,7 @@ export function createWorld(random) {
     if (thrusting) {
       ship.vx += tx * SHIP.thrust * dt;
       ship.vy += ty * SHIP.thrust * dt;
-      ship.fuel = Math.max(0, ship.fuel - FUEL.thrustPerSecond * dt);
+      ship.fuel = Math.max(0, ship.fuel - FUEL.thrustPerSecond * diff.fuelBurn * dt);
       if (Math.hypot(ship.vx, ship.vy) > 12) ship.angle = Math.atan2(ship.vy, ship.vx);
       // Exhaust puffs.
       if (random() < 0.6) {
@@ -304,6 +345,27 @@ export function createWorld(random) {
           }
         }
       }
+      if (!dead && state.system === 'seruni') {
+        // The same beam can break a pirate drone: three hits wreck it.
+        for (let j = state.drones.length - 1; j >= 0; j -= 1) {
+          const d = state.drones[j];
+          if (segHitsCircle(px, py, l.x, l.y, d.x, d.y, 20)) {
+            dead = true;
+            d.hp -= 1;
+            burst(d.x, d.y, '#ff6b6b', 10, 140);
+            if (d.hp <= 0) {
+              burst(d.x, d.y, '#ff6b6b', 26, 240);
+              state.shake = Math.max(state.shake, 0.3);
+              ship.ore += DRONES.oreReward;
+              state.droneTimer = DRONES.respawn;
+              state.drones.splice(j, 1);
+              events |= EVENT_DRONE;
+              log(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`);
+            }
+            break;
+          }
+        }
+      }
       if (dead) state.lasers.splice(i, 1);
     }
 
@@ -362,8 +424,10 @@ export function createWorld(random) {
     }
 
     // --- docking / refuel at the solar station, and the workshop (keys 1-4) ---
+    // The station orbits Seruni's sun only: in Kala there is nowhere to dock,
+    // so the player must watch the fuel gauge — or warp home.
     const stD = Math.hypot(ship.x - state.station.x, ship.y - state.station.y);
-    state.docked = stD < SHIP.dockRange;
+    state.docked = state.system === 'seruni' && stD < SHIP.dockRange;
     if (state.docked) {
       if (!docked) {
         docked = true;
@@ -410,12 +474,14 @@ export function createWorld(random) {
       }
       const cd = Math.hypot(ship.x - c.x, ship.y - c.y);
       if (cd < COMET.collectRadius) {
-        ship.data += COMET.rewardData;
-        ship.ore += COMET.rewardOre;
+        const dataReward = Math.round(COMET.rewardData * diff.cometMult);
+        const oreReward = Math.round(COMET.rewardOre * diff.cometMult);
+        ship.data += dataReward;
+        ship.ore += oreReward;
         state.shake = Math.max(state.shake, 0.25);
         burst(c.x, c.y, '#ffd97a', 26, 220);
         events |= EVENT_COMET;
-        log(`Komet Emas ditangkap! +${COMET.rewardData} data, +${COMET.rewardOre} bijih.`);
+        log(`Komet Emas ditangkap! +${dataReward} data, +${oreReward} bijih.`);
         state.comet = null;
         state.cometTimer = COMET.interval;
       } else if (c.x < -120 || c.x > WORLD.width + 120 || c.y < -120 || c.y > WORLD.height + 120) {
@@ -424,56 +490,109 @@ export function createWorld(random) {
       }
     }
 
-    // --- side-mission anomalies: one at a time, rotating kinds ---
+    // --- side-mission anomalies: one at a time, rotating kinds, with chained arcs ---
     function resolveAnomaly() {
       const an = state.anomaly;
+      // A chain step pays its own escalating reward; an ordinary anomaly pays base.
+      const stepDef = an.chain ? CHAIN_ARCS[an.chainArc].steps[an.chainStep] : null;
       if (an.kind === 'signal') {
-        ship.data += ANOMALY.rewardSignalData;
-        log(`Sinyal terurai! +${ANOMALY.rewardSignalData} data — peta bintang kuno.`);
+        const gain = stepDef ? stepDef.data : ANOMALY.rewardSignalData;
+        ship.data += gain;
+        log(`Sinyal terurai! +${gain} data — peta bintang kuno.`);
       } else if (an.kind === 'debris') {
-        ship.ore += ANOMALY.rewardDebrisOre;
-        log(`Puing Kuno diambil! +${ANOMALY.rewardDebrisOre} bijih — relik peradaban lama.`);
+        const gain = stepDef ? stepDef.ore : ANOMALY.rewardDebrisOre;
+        ship.ore += gain;
+        log(`Puing Kuno diambil! +${gain} bijih — relik peradaban lama.`);
       } else {
-        ship.data += ANOMALY.rewardStormData;
+        const gain = stepDef ? stepDef.data : ANOMALY.rewardStormData;
+        ship.data += gain;
         ship.hull = Math.max(1, ship.hull - ANOMALY.stormHullCost);
-        log(`Badai ditunggangi! +${ANOMALY.rewardStormData} data, lambung -${ANOMALY.stormHullCost}.`);
+        log(`Badai ditunggangi! +${gain} data, lambung -${ANOMALY.stormHullCost}.`);
       }
       burst(an.x, an.y, '#c084fc', 24, 200);
       state.shake = Math.max(state.shake, 0.2);
       events |= EVENT_ANOMALY;
+      if (an.chain) {
+        // The chain advances: the next spawn is the arc's next step.
+        state.chainStep += 1;
+        if (state.chainStep >= 3) {
+          const arc = CHAIN_ARCS[an.chainArc];
+          ship.data += arc.finalBonus.data;
+          ship.ore += arc.finalBonus.ore;
+          state.chainActive = false;
+          state.chainStep = 0;
+          state.chainArc += 1; // the next arc starts on the next chain
+          state.chainArcsDone += 1;
+          burst(an.x, an.y, '#ffd97a', 30, 260);
+          log(arc.finalText);
+        } else {
+          log(`Rantai ${CHAIN_ARCS[an.chainArc].name} berlanjut — langkah ${state.chainStep + 1}/3 segera muncul.`);
+        }
+      } else {
+        state.anomaliesResolved += 1;
+      }
       state.anomaly = null;
       state.anomalyScanning = false;
-      state.anomalyTimer = ANOMALY.interval;
+      state.anomalyTimer = state.anomalyInterval;
+    }
+    function spawnAnomaly() {
+      // Every third resolved anomaly opens a chained arc instead of a lone one.
+      let def;
+      let chain = false;
+      let chainArc = 0;
+      let chainStep = 0;
+      if (state.chainActive) {
+        // Mid-chain: the next step of the arc already in progress.
+        const arc = CHAIN_ARCS[state.chainArc % CHAIN_ARCS.length];
+        def = arc.steps[state.chainStep];
+        chain = true;
+        chainArc = state.chainArc % CHAIN_ARCS.length;
+        chainStep = state.chainStep;
+      } else if (state.anomaliesResolved > 0 && state.anomaliesResolved % 3 === 2) {
+        const arc = CHAIN_ARCS[state.chainArc % CHAIN_ARCS.length];
+        state.chainActive = true;
+        state.chainStep = 0;
+        def = arc.steps[0];
+        chain = true;
+        chainArc = state.chainArc % CHAIN_ARCS.length;
+        log(`⛓ Rantai dimulai: ${arc.name} — tiga langkah berurutan, hadiah makin besar!`);
+      } else {
+        def = ANOMALY_KINDS[state.anomalyKind % ANOMALY_KINDS.length];
+        state.anomalyKind += 1;
+      }
+      // A spot away from the ship (a trip, not a freebie) and clear of the sun.
+      let ax = SUN.x;
+      let ay = SUN.y;
+      for (let tries = 0; tries < 6; tries += 1) {
+        const a = range(random, 0, Math.PI * 2);
+        const r = range(random, 450, 1100);
+        ax = SUN.x + Math.cos(a) * r;
+        ay = SUN.y + Math.sin(a) * r;
+        ax = Math.max(120, Math.min(WORLD.width - 120, ax));
+        ay = Math.max(120, Math.min(WORLD.height - 120, ay));
+        if (Math.hypot(ax - ship.x, ay - ship.y) > 350) break;
+      }
+      state.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0, chain, chainArc, chainStep };
+      state.anomalyScanning = false;
+      log(`◈ Anomali terdeteksi: ${def.name} — ${def.hint}.`);
     }
     if (!state.anomaly) {
       state.anomalyTimer -= dt;
-      if (state.anomalyTimer <= 0) {
-        const def = ANOMALY_KINDS[state.anomalyKind % ANOMALY_KINDS.length];
-        state.anomalyKind += 1;
-        // A spot away from the ship (a trip, not a freebie) and clear of the sun.
-        let ax = SUN.x;
-        let ay = SUN.y;
-        for (let tries = 0; tries < 6; tries += 1) {
-          const a = range(random, 0, Math.PI * 2);
-          const r = range(random, 450, 1100);
-          ax = SUN.x + Math.cos(a) * r;
-          ay = SUN.y + Math.sin(a) * r;
-          ax = Math.max(120, Math.min(WORLD.width - 120, ax));
-          ay = Math.max(120, Math.min(WORLD.height - 120, ay));
-          if (Math.hypot(ax - ship.x, ay - ship.y) > 350) break;
-        }
-        state.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0 };
-        state.anomalyScanning = false;
-        log(`◈ Anomali terdeteksi: ${def.name} — ${def.hint}.`);
-      }
+      if (state.anomalyTimer <= 0) spawnAnomaly();
     } else {
       const an = state.anomaly;
       an.age += dt;
       if (an.age >= ANOMALY.lifetime) {
-        log(`Anomali ${an.name} memudar sebelum sempat diselesaikan.`);
+        if (an.chain) {
+          state.chainActive = false;
+          state.chainStep = 0;
+          log(`Rantai ${CHAIN_ARCS[an.chainArc].name} terputus — langkahnya memudar.`);
+        } else {
+          log(`Anomali ${an.name} memudar sebelum sempat diselesaikan.`);
+        }
         state.anomaly = null;
         state.anomalyScanning = false;
-        state.anomalyTimer = ANOMALY.interval;
+        state.anomalyTimer = state.anomalyInterval;
       } else if (an.kind === 'signal') {
         // Resolve like a scan: hold E near it, slow enough for the beam to hold.
         const d = Math.hypot(ship.x - an.x, ship.y - an.y);
@@ -493,6 +612,100 @@ export function createWorld(random) {
         const d = Math.hypot(ship.x - an.x, ship.y - an.y);
         const radius = an.kind === 'debris' ? ANOMALY.debrisRadius : ANOMALY.stormRadius;
         if (d < radius) resolveAnomaly();
+      }
+    }
+
+    // --- the warp gate: fly into it to cross between Seruni and Kala ---
+    const gateD = Math.hypot(ship.x - state.gate.x, ship.y - state.gate.y);
+    if (gateD < GATE.radius) {
+      const toKala = state.system === 'seruni';
+      state.system = toKala ? 'kala' : 'seruni';
+      state.systemName = toKala ? 'KALA' : 'SERUNI';
+      state.sunColor = toKala ? '#ff8a5c' : '#ffc857';
+      // The other system's worlds take the stage; the ones left behind freeze in place.
+      const swap = state.planets;
+      state.planets = state.planetsOther;
+      state.planetsOther = swap;
+      state.anomaly = null;
+      state.anomalyScanning = false;
+      state.scanning = -1;
+      state.targetPlanet = -1;
+      state.waypoint = null;
+      ship.x = SUN.x + 420;
+      ship.y = SUN.y - 260;
+      ship.vx = 0;
+      ship.vy = 0;
+      state.camera.x = ship.x - 490;
+      state.camera.y = ship.y - 240;
+      burst(state.gate.x, state.gate.y, '#57d6ff', 30, 260);
+      state.shake = Math.max(state.shake, 0.3);
+      events |= EVENT_WARP;
+      log(toKala
+        ? '✦ GERBANG WARP — memasuki Sistem Kala! Tiga dunia baru menanti dipetakan.'
+        : '✦ GERBANG WARP — kembali ke Sistem Seruni.');
+    }
+
+    // --- pirate drones: they hunt near Bima and Mahesa, and only in Seruni ---
+    if (state.system === 'seruni') {
+      for (let i = state.drones.length - 1; i >= 0; i -= 1) {
+        const d = state.drones[i];
+        if (d.cooldown > 0) d.cooldown -= dt;
+        const home = state.planets[d.home];
+        const dShip = Math.hypot(ship.x - d.x, ship.y - d.y);
+        if (dShip < DRONES.aggroRange) {
+          // Closing in: slow, and loudly telegraphed, so the player can run or fight.
+          if (!d.aggro) {
+            d.aggro = true;
+            if (!d.warned) {
+              d.warned = true;
+              log('⚠ Drone bajak laut mendekat — larilah, atau hancurkan dengan laser!');
+            }
+          }
+          const ux = (ship.x - d.x) / (dShip || 1);
+          const uy = (ship.y - d.y) / (dShip || 1);
+          d.vx = ux * DRONES.speed;
+          d.vy = uy * DRONES.speed;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          if (dShip < DRONES.hitRange && d.cooldown <= 0 && ship.invulnerable <= 0) {
+            d.cooldown = DRONES.cooldown;
+            ship.hull -= DRONES.damage;
+            ship.invulnerable = 0.8;
+            state.shake = Math.max(state.shake, 0.4);
+            burst(ship.x, ship.y, '#ff6b6b', 12, 180);
+            events |= EVENT_DRONE_HIT;
+            log(`Drone bajak laut menembak! Lambung -${DRONES.damage}.`);
+            if (ship.hull <= 0) {
+              state.over = true;
+              state.cause = 'drone';
+              state.score = score();
+              burst(ship.x, ship.y, '#ff6b6b', 40, 300);
+              log('Kapal ditembak jatuh oleh bajak laut.');
+              return events | EVENT_OVER;
+            }
+          }
+        } else {
+          // Out of range: drift back to guarding its home world.
+          d.aggro = false;
+          d.orbit += dt * 0.25;
+          const tx = home.x + Math.cos(d.orbit) * 150;
+          const ty = home.y + Math.sin(d.orbit) * 150;
+          const dx = tx - d.x;
+          const dy = ty - d.y;
+          const dd = Math.hypot(dx, dy) || 1;
+          d.vx = (dx / dd) * 50;
+          d.vy = (dy / dd) * 50;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+        }
+      }
+      // A destroyed drone is replaced after a while, so the belt stays dangerous.
+      if (state.drones.length < DRONES.count) {
+        state.droneTimer -= dt;
+        if (state.droneTimer <= 0) {
+          spawnDrone(DRONES.homePlanets[state.drones.length % DRONES.homePlanets.length]);
+          state.droneTimer = DRONES.respawn;
+        }
       }
     }
 
@@ -543,10 +756,10 @@ export function createWorld(random) {
           state.shake = Math.max(state.shake, 0.15);
           events |= EVENT_SCAN;
           log(`Dunia ${p.name} terpetakan! ${p.resource} — ${p.note}`);
-          if (state.planets.every((q) => q.discovered)) {
+          if (state.planets.every((q) => q.discovered) && state.planetsOther.every((q) => q.discovered)) {
             state.won = true;
             state.score = score();
-            log('PETA BINTANG LENGKAP — ketujuh dunia Seruni terpetakan!');
+            log('PETA BINTANG LENGKAP — kesepuluh dunia Seruni dan Kala terpetakan!');
             return events | EVENT_WIN;
           }
         }
@@ -605,10 +818,82 @@ export function createWorld(random) {
     reset,
     step,
     log,
-    /** Worlds charted so far. */
+    /** Worlds charted so far, across both systems. */
     discovered() {
-      return state.planets.filter((p) => p.discovered).length;
+      return state.planets.filter((p) => p.discovered).length
+        + state.planetsOther.filter((p) => p.discovered).length;
     },
+    /** Worlds to chart in total (Seruni + Kala). */
+    totalPlanets: TOTAL_PLANETS,
     score,
+    /** Switch difficulty; the next reset() (a new run) plays at it. */
+    setDifficulty(id) {
+      if (DIFFICULTY[id]) {
+        diff = DIFFICULTY[id];
+        state.difficulty = diff.id;
+        state.anomalyInterval = diff.anomalyInterval;
+      }
+    },
+    /** A checkpoint of this run, for the Continue button (plain JSON, no timers). */
+    serialize() {
+      const seruni = state.system === 'seruni' ? state.planets : state.planetsOther;
+      const kala = state.system === 'seruni' ? state.planetsOther : state.planets;
+      return {
+        v: 1,
+        difficulty: state.difficulty,
+        system: state.system,
+        time: Math.floor(state.time),
+        ship: {
+          x: state.ship.x, y: state.ship.y, vx: state.ship.vx, vy: state.ship.vy,
+          fuel: state.ship.fuel, hull: state.ship.hull, ore: state.ship.ore, data: state.ship.data,
+          fuelMax: state.ship.fuelMax, hullMax: state.ship.hullMax,
+          upgrades: { ...state.ship.upgrades },
+        },
+        seruni: seruni.map((p) => p.discovered),
+        kala: kala.map((p) => p.discovered),
+        anomaliesResolved: state.anomaliesResolved,
+        chainArcsDone: state.chainArcsDone,
+      };
+    },
+    /** Restore a checkpoint made by serialize(); returns false when it is not one. */
+    loadSave(save) {
+      if (!save || save.v !== 1 || !Array.isArray(save.seruni) || !Array.isArray(save.kala)
+        || !save.ship || typeof save.time !== 'number') return false;
+      diff = DIFFICULTY[save.difficulty] ?? DIFFICULTY.normal;
+      state.difficulty = diff.id;
+      state.anomalyInterval = diff.anomalyInterval;
+      reset();
+      state.system = save.system === 'kala' ? 'kala' : 'seruni';
+      state.systemName = state.system === 'kala' ? 'KALA' : 'SERUNI';
+      state.sunColor = state.system === 'kala' ? '#ff8a5c' : '#ffc857';
+      if (state.system === 'kala') {
+        const swap = state.planets;
+        state.planets = state.planetsOther;
+        state.planetsOther = swap;
+      }
+      const seruni = state.system === 'seruni' ? state.planets : state.planetsOther;
+      const kala = state.system === 'seruni' ? state.planetsOther : state.planets;
+      seruni.forEach((p, i) => { p.discovered = !!save.seruni[i]; });
+      kala.forEach((p, i) => { p.discovered = !!save.kala[i]; });
+      const s = save.ship;
+      state.ship.x = s.x;
+      state.ship.y = s.y;
+      state.ship.vx = s.vx ?? 0;
+      state.ship.vy = s.vy ?? 0;
+      state.ship.fuel = Math.min(s.fuelMax ?? 100, s.fuel);
+      state.ship.hull = Math.min(s.hullMax ?? 100, s.hull);
+      state.ship.ore = s.ore;
+      state.ship.data = s.data;
+      state.ship.fuelMax = s.fuelMax ?? 100;
+      state.ship.hullMax = s.hullMax ?? 100;
+      state.ship.upgrades = { tank: false, shield: false, laser: false, scanner: false, ...s.upgrades };
+      state.time = save.time;
+      state.anomaliesResolved = save.anomaliesResolved ?? 0;
+      state.chainArcsDone = save.chainArcsDone ?? 0;
+      state.camera.x = state.ship.x - 490;
+      state.camera.y = state.ship.y - 240;
+      log(`Perjalanan dilanjutkan — ${this.discovered()}/${TOTAL_PLANETS} dunia sudah terpetakan.`);
+      return true;
+    },
   };
 }

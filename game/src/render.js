@@ -1,7 +1,7 @@
 // All painting: the starfield, the Seruni system, the ship, the HUD bar, the discovery-log
 // panel, the minimap and the title / pause / end screens. One canvas, fixed 1280x480 logical
 // size, scaled to the window by CSS. Pure drawing: it reads state, changes nothing.
-import { UPGRADES, VIEW, WORLD, SUN, SHIP, PALETTE, FONT } from './config.js';
+import { DIFFICULTY_ORDER, SHIP, SUN, TITLE_CONTINUE, UPGRADES, VIEW, WORLD, PALETTE, FONT } from './config.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -242,25 +242,26 @@ export function createRenderer(canvas) {
       ctx.arc(c.x, c.y, p.orbit, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // The sun Seruni, with a breathing glow.
+    // The sun, with a breathing glow — gold in Seruni, ember-red in Kala.
     const sun = toScreen(state, SUN.x, SUN.y);
     const pulse = 1 + 0.03 * Math.sin(state.time * 0.8);
+    const sunColor = state.sunColor || '#ffc857';
     const glow = ctx.createRadialGradient(sun.x, sun.y, SUN.radius * 0.4, sun.x, sun.y, SUN.radius * 2.1 * pulse);
-    glow.addColorStop(0, 'rgba(255, 190, 80, 0.55)');
-    glow.addColorStop(0.5, 'rgba(255, 140, 50, 0.18)');
-    glow.addColorStop(1, 'rgba(255, 140, 50, 0)');
+    glow.addColorStop(0, hexA(sunColor, 0.55));
+    glow.addColorStop(0.5, hexA(sunColor, 0.18));
+    glow.addColorStop(1, hexA(sunColor, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(sun.x - SUN.radius * 2.2, sun.y - SUN.radius * 2.2, SUN.radius * 4.4, SUN.radius * 4.4);
     const sg = ctx.createRadialGradient(sun.x - 20, sun.y - 20, 10, sun.x, sun.y, SUN.radius);
     sg.addColorStop(0, '#fff3c4');
-    sg.addColorStop(0.55, '#ffc857');
-    sg.addColorStop(1, '#ff7b2f');
+    sg.addColorStop(0.55, sunColor);
+    sg.addColorStop(1, hexA(sunColor, 0.9));
     ctx.fillStyle = sg;
     ctx.beginPath();
     ctx.arc(sun.x, sun.y, SUN.radius, 0, Math.PI * 2);
     ctx.fill();
     // Solar flares: rotating spikes whose length breathes with time.
-    ctx.strokeStyle = 'rgba(255, 170, 60, 0.5)';
+    ctx.strokeStyle = hexA(sunColor, 0.5);
     ctx.lineWidth = 3;
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2 + state.time * 0.15;
@@ -271,25 +272,59 @@ export function createRenderer(canvas) {
       ctx.stroke();
     }
 
-    // Solar station.
-    const st = toScreen(state, state.station.x, state.station.y);
-    ctx.save();
-    ctx.translate(st.x, st.y);
-    ctx.rotate(state.time * 0.4);
-    ctx.fillStyle = '#9fb6dd';
-    ctx.fillRect(-16, -3, 32, 6);
-    ctx.fillStyle = '#57d6ff';
-    ctx.fillRect(-26, -8, 10, 16);
-    ctx.fillRect(16, -8, 10, 16);
-    ctx.restore();
-    ctx.fillStyle = '#57d6ff';
-    ctx.beginPath();
-    ctx.arc(st.x, st.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.font = `600 10px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#9fd8ef';
-    ctx.fillText('STASIUN SURYA', st.x, st.y + 30);
+    // The warp gate: a swirling ring at the north-east corner, the door to Kala.
+    {
+      const g = toScreen(state, state.gate.x, state.gate.y);
+      const swirl = 1 + 0.12 * Math.sin(state.time * 2.4);
+      ctx.strokeStyle = 'rgba(87, 214, 255, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([14, 8]);
+      ctx.lineDashOffset = -state.time * 40;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 46 * swirl, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 34 * swirl, 0, Math.PI * 2);
+      ctx.stroke();
+      const gg = ctx.createRadialGradient(g.x, g.y, 2, g.x, g.y, 46);
+      gg.addColorStop(0, 'rgba(87, 214, 255, 0.35)');
+      gg.addColorStop(1, 'rgba(87, 214, 255, 0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = `700 11px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9fd8ef';
+      ctx.fillText(state.system === 'seruni' ? '✦ GERBANG WARP → KALA' : '✦ GERBANG WARP → SERUNI', g.x, g.y - 56);
+      ctx.textAlign = 'left';
+    }
+
+    // Solar station — it orbits Seruni's sun only, so it shows in Seruni alone.
+    if (state.system === 'seruni') {
+      const st = toScreen(state, state.station.x, state.station.y);
+      ctx.save();
+      ctx.translate(st.x, st.y);
+      ctx.rotate(state.time * 0.4);
+      ctx.fillStyle = '#9fb6dd';
+      ctx.fillRect(-16, -3, 32, 6);
+      ctx.fillStyle = '#57d6ff';
+      ctx.fillRect(-26, -8, 10, 16);
+      ctx.fillRect(16, -8, 10, 16);
+      ctx.restore();
+      ctx.fillStyle = '#57d6ff';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = `600 10px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#9fd8ef';
+      ctx.fillText('STASIUN SURYA', st.x, st.y + 30);
+      ctx.textAlign = 'left';
+    }
 
     // Planets.
     for (const p of state.planets) {
@@ -508,6 +543,50 @@ export function createRenderer(canvas) {
       }
     }
 
+    // Pirate drones: small red hunters with a warning ring when they close in.
+    if (state.system === 'seruni') {
+      for (const d of state.drones) {
+        const dp = toScreen(state, d.x, d.y);
+        if (dp.x < -60 || dp.x > VIEW.width + 60 || dp.y < -60 || dp.y > VIEW.height + 60) continue;
+        if (d.aggro) {
+          ctx.strokeStyle = 'rgba(255, 107, 107, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(dp.x, dp.y, 26 + 3 * Math.sin(state.time * 6), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#ff6b6b';
+          ctx.font = `800 14px ${FONT}`;
+          ctx.textAlign = 'center';
+          ctx.fillText('!', dp.x, dp.y - 22);
+          ctx.textAlign = 'left';
+        }
+        ctx.save();
+        ctx.translate(dp.x, dp.y);
+        ctx.rotate(Math.atan2(state.ship.y - d.y, state.ship.x - d.x));
+        ctx.fillStyle = '#ff6b6b';
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-9, -8);
+        ctx.lineTo(-5, 0);
+        ctx.lineTo(-9, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        // Health pips: three laser hits wreck one.
+        for (let h = 0; h < 3; h += 1) {
+          ctx.fillStyle = h < d.hp ? '#ff6b6b' : 'rgba(255,255,255,0.18)';
+          ctx.beginPath();
+          ctx.arc(dp.x - 8 + h * 8, dp.y + 18, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.font = `700 9px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff9a9a';
+        ctx.fillText('BAJAK LAUT', dp.x, dp.y + 30);
+        ctx.textAlign = 'left';
+      }
+    }
+
     // Scan beam: a live line from the ship to the world being charted.
     if (state.scanning >= 0) {
       const p = state.planets[state.scanning];
@@ -639,7 +718,7 @@ export function createRenderer(canvas) {
     ctx.fillText('ASTRA CARTOGRAPHER', 12, HUD_H / 2 + 1);
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `10px ${FONT}`;
-    ctx.fillText('SISTEM SERUNI', 12, HUD_H - 8);
+    ctx.fillText(`SISTEM ${state.systemName || 'SERUNI'}`, 12, HUD_H - 8);
 
     let x = 210;
     function label(text, w) {
@@ -676,10 +755,11 @@ export function createRenderer(canvas) {
     label('DATA', 56);
     value(`◈ ${ship.data}`);
     x += 56;
-    // Chart progress.
-    const found = state.planets.filter((p) => p.discovered).length;
+    // Chart progress, across both systems.
+    const found = state.planets.filter((p) => p.discovered).length
+      + (state.planetsOther || []).filter((p) => p.discovered).length;
     label('PETA', 52);
-    value(`${found}/7`);
+    value(`${found}/10`);
     x += 56;
     // Time + score.
     ctx.fillStyle = PALETTE.muted;
@@ -708,6 +788,11 @@ export function createRenderer(canvas) {
       ctx.arc(x + 8 + i * 13, 24, 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    // Difficulty badge.
+    const diffLabel = { easy: 'MUDAH', normal: 'NORMAL', hard: 'SULIT' }[state.difficulty] || 'NORMAL';
+    ctx.fillStyle = state.difficulty === 'hard' ? PALETTE.red : state.difficulty === 'easy' ? PALETTE.green : PALETTE.muted;
+    ctx.font = `800 10px ${FONT}`;
+    ctx.fillText(diffLabel, x + 62, 20);
     void best;
   }
 
@@ -725,14 +810,15 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.gold;
     ctx.font = `800 11px ${FONT}`;
     ctx.fillText('✦ MISI', px, HUD_H + 20);
-    const found = state.planets.filter((p) => p.discovered).length;
+    const found = state.planets.filter((p) => p.discovered).length
+      + (state.planetsOther || []).filter((p) => p.discovered).length;
     ctx.fillStyle = PALETTE.text;
     ctx.font = `12px ${FONT}`;
     const objective = state.won
       ? 'Peta bintang lengkap!'
       : found === 0
         ? 'Terbang ke planet, tekan E untuk memindai.'
-        : `Petakan ${7 - found} dunia lagi untuk melengkapi peta.`;
+        : `Petakan ${10 - found} dunia lagi untuk melengkapi peta.`;
     wrapText(objective, px, HUD_H + 38, pw, 15);
     let y = HUD_H + 62;
     // Target info.
@@ -784,6 +870,34 @@ export function createRenderer(canvas) {
         bar(ctx, px, y, pw, 8, an.progress, '#c084fc');
         y += 8;
       }
+      y += 4;
+    }
+
+    // Active chained arc: which step of the three is running.
+    if (state.chainActive && state.anomaly && state.anomaly.chain) {
+      y += 12;
+      ctx.fillStyle = '#ffd97a';
+      ctx.font = `800 11px ${FONT}`;
+      ctx.fillText(`⛓ RANTAI ${state.anomaly.chainStep + 1}/3`, px, y);
+      y += 15;
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `11px ${FONT}`;
+      const cl = wrapText(`Langkah ${state.anomaly.chainStep + 1} dari 3 — selesaikan untuk bonus akhir.`, px, y, pw, 13, 2);
+      y += cl * 13;
+      y += 4;
+    }
+
+    // Warp gate hint once Seruni is fully charted.
+    if (state.system === 'seruni' && state.planets.every((p) => p.discovered) && !state.won) {
+      y += 12;
+      ctx.fillStyle = '#57d6ff';
+      ctx.font = `800 11px ${FONT}`;
+      ctx.fillText('✦ GERBANG WARP', px, y);
+      y += 15;
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `11px ${FONT}`;
+      const gl = wrapText('Seruni lengkap! Terbang ke gerbang di timur laut untuk ke Sistem Kala.', px, y, pw, 13, 2);
+      y += gl * 13;
       y += 4;
     }
 
@@ -854,8 +968,15 @@ export function createRenderer(canvas) {
       ctx.arc(mx + p.x * sx, myy + p.y * sy, p.discovered ? 4 : 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = '#57d6ff';
-    ctx.fillRect(mx + state.station.x * sx - 2, myy + state.station.y * sy - 2, 4, 4);
+    if (state.system === 'seruni') {
+      ctx.fillStyle = '#57d6ff';
+      ctx.fillRect(mx + state.station.x * sx - 2, myy + state.station.y * sy - 2, 4, 4);
+    }
+    // Warp gate marker on the minimap.
+    ctx.strokeStyle = '#57d6ff';
+    ctx.beginPath();
+    ctx.arc(mx + state.gate.x * sx, myy + state.gate.y * sy, 4, 0, Math.PI * 2);
+    ctx.stroke();
     if (state.anomaly) {
       ctx.fillStyle = '#c084fc';
       ctx.save();
@@ -926,9 +1047,9 @@ export function createRenderer(canvas) {
     ctx.fillStyle = 'rgba(3, 5, 14, 0.78)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     const bw = 680;
-    const bh = 300;
+    const bh = 340;
     const bx = (VIEW.width - bw) / 2;
-    const by = 84;
+    const by = 64;
     ctx.fillStyle = PALETTE.panel;
     rr(ctx, bx, by, bw, bh, 12);
     ctx.fill();
@@ -942,11 +1063,14 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.text;
     ctx.font = `14px ${FONT}`;
     const lines = [
-      'Tujuan: petakan ketujuh dunia Sistem Seruni sebelum bahan bakar habis.',
+      'Tujuan: petakan kesepuluh dunia Seruni dan Kala sebelum bahan bakar habis.',
       'WASD / Panah — terbang  ·  Klik — autopilot ke titik / target planet',
       'E — pindai planet (tahan diam, kecepatan rendah)  ·  Spasi — laser tambang',
       'Merapat ke Stasiun Surya untuk isi bahan bakar dan beli upgrade (tombol 1–4).',
       'Tangkap Komet Emas (+data, +bijih) dan selesaikan anomali untuk bonus.',
+      'Gerbang Warp di timur laut membuka Sistem Kala — tiga dunia baru.',
+      'Drone bajak laut menjaga Bima dan Mahesa — 3 tembakan laser menghancurkannya.',
+      'Kemajuan tersimpan otomatis; tekan C di layar judul untuk melanjutkan.',
       'P — jeda  ·  M — suara (termasuk musik latar).',
     ];
     let y = by + 74;
@@ -976,7 +1100,7 @@ export function createRenderer(canvas) {
     }
   }
 
-  function draw(screen, state, best) {
+  function draw(screen, state, best, ui = {}) {
     ctx.clearRect(0, 0, VIEW.width, VIEW.height);
     drawBackground(state);
     if (screen === SCREEN_TITLE) {
@@ -987,28 +1111,59 @@ export function createRenderer(canvas) {
       ctx.textAlign = 'center';
       ctx.fillStyle = PALETTE.accent;
       ctx.font = `800 52px ${FONT}`;
-      ctx.fillText('ASTRA', VIEW.width / 2, 130);
+      ctx.fillText('ASTRA', VIEW.width / 2, 118);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText('CARTOGRAPHER', VIEW.width / 2, 184);
+      ctx.fillText('CARTOGRAPHER', VIEW.width / 2, 168);
       ctx.fillStyle = PALETTE.gold;
       ctx.font = `600 16px ${FONT}`;
-      ctx.fillText('Petakan ketujuh dunia Sistem Seruni — sebelum bahan bakarmu habis.', VIEW.width / 2, 216);
+      ctx.fillText('Petakan kesepuluh dunia Seruni dan Kala — sebelum bahan bakarmu habis.', VIEW.width / 2, 200);
       ctx.fillStyle = PALETTE.text;
       ctx.font = `14px ${FONT}`;
-      ctx.fillText('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang', VIEW.width / 2, 268);
+      ctx.fillText('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang', VIEW.width / 2, 246);
       ctx.fillStyle = PALETTE.muted;
       ctx.font = `13px ${FONT}`;
-      ctx.fillText('Tambang asteroid untuk bijih. Merapat ke Stasiun Surya untuk mengisi bahan bakar.', VIEW.width / 2, 292);
+      ctx.fillText('Tambang asteroid untuk bijih. Merapat ke Stasiun Surya untuk mengisi bahan bakar.', VIEW.width / 2, 268);
       ctx.fillStyle = PALETTE.gold;
       ctx.font = `700 14px ${FONT}`;
-      ctx.fillText('✦ Baru: upgrade di bengkel (1–4), Komet Emas, dan misi anomali untuk bonus!', VIEW.width / 2, 316);
+      ctx.fillText('✦ Baru: misi rantai anomali, Gerbang Warp ke Sistem Kala, drone bajak laut!', VIEW.width / 2, 292);
+      // Difficulty picker: keys 1-3, the saved choice highlighted.
+      const diffId = ui.difficulty || 'normal';
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillStyle = PALETTE.muted;
+      const diffLabel = 'KESULITAN: ';
+      const diffW = ctx.measureText(diffLabel).width;
+      let dx = VIEW.width / 2 - 190;
+      ctx.fillText(diffLabel, dx, 322);
+      dx += diffW + 6;
+      DIFFICULTY_ORDER.forEach((id, i) => {
+        const label = `[${i + 1}] ${id === 'easy' ? 'MUDAH' : id === 'hard' ? 'SULIT' : 'NORMAL'}`;
+        const w = ctx.measureText(label).width;
+        ctx.fillStyle = id === diffId ? PALETTE.gold : PALETTE.muted;
+        ctx.fillText(label, dx, 322);
+        dx += w + 24;
+      });
+      // Continue button, when a checkpoint exists.
+      const save = ui.save || null;
+      const launchY = save ? 404 : 372;
+      if (save) {
+        ctx.fillStyle = 'rgba(87, 214, 255, 0.12)';
+        rr(ctx, TITLE_CONTINUE.x, TITLE_CONTINUE.y, TITLE_CONTINUE.w, TITLE_CONTINUE.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = PALETTE.accent;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.accent;
+        ctx.font = `700 14px ${FONT}`;
+        const found = (save.seruni || []).filter(Boolean).length + (save.kala || []).filter(Boolean).length;
+        ctx.fillText(`▶ LANJUTKAN [C] — ${found}/10 dunia · Sistem ${save.system === 'kala' ? 'KALA' : 'SERUNI'}`, VIEW.width / 2, TITLE_CONTINUE.y + 22);
+      }
       ctx.fillStyle = PALETTE.accent;
       ctx.font = `800 18px ${FONT}`;
-      ctx.fillText('— TEKAN SPASI / KLIK UNTUK MELUNCUR —', VIEW.width / 2, 348);
+      ctx.fillText('— TEKAN SPASI / KLIK UNTUK MELUNCUR —', VIEW.width / 2, launchY);
       if (best > 0) {
         ctx.fillStyle = PALETTE.gold;
         ctx.font = `700 14px ${FONT}`;
-        ctx.fillText(`Skor terbaik: ${best}`, VIEW.width / 2, 380);
+        ctx.fillText(`Skor terbaik: ${best}`, VIEW.width / 2, launchY + 28);
       }
       ctx.textAlign = 'left';
       return;
@@ -1026,11 +1181,15 @@ export function createRenderer(canvas) {
         ? 'Bahan bakar habis — kapal terdampar di kehampaan.'
         : state.cause === 'sun'
           ? 'Kapal terbakar oleh korona Seruni.'
-          : 'Lambung hancur — kapal karam di sabuk asteroid.';
-      overlay('MISI GAGAL', [cause, `Dunia terpetakan: ${state.planets.filter((p) => p.discovered).length}/7   ·   Skor: ${state.score}   ·   Terbaik: ${best}`, 'Tekan Spasi / klik untuk mencoba lagi.'], PALETTE.red);
+          : state.cause === 'drone'
+            ? 'Kapal ditembak jatuh oleh bajak laut.'
+            : 'Lambung hancur — kapal karam di sabuk asteroid.';
+      const charted = state.planets.filter((p) => p.discovered).length
+        + (state.planetsOther || []).filter((p) => p.discovered).length;
+      overlay('MISI GAGAL', [cause, `Dunia terpetakan: ${charted}/10   ·   Skor: ${state.score}   ·   Terbaik: ${best}`, 'Tekan Spasi / klik untuk mencoba lagi.'], PALETTE.red);
     } else if (screen === SCREEN_WIN) {
       overlay('PETA BINTANG LENGKAP!', [
-        'Ketujuh dunia Seruni terpetakan. Kamu Kartografer Bintang sejati.',
+        'Kesepuluh dunia Seruni dan Kala terpetakan. Kamu Kartografer Bintang sejati.',
         `Skor: ${state.score}   ·   Bijih: ${state.ship.ore}   ·   Waktu: ${fmtTime(state.time)}   ·   Terbaik: ${best}`,
         'Tekan Spasi / klik untuk menjelajah lagi.',
       ], PALETTE.gold);

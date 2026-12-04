@@ -54,9 +54,31 @@ function autopilot(world) {
     }
   }
 
+  // A pirate drone closing in gets shot first — three hits wreck it.
+  // (Drones guard Seruni only; in Kala there is nothing to shoot at.)
+  if (state.system === 'seruni') {
+    for (const d of state.drones) {
+      const dd = Math.hypot(ship.x - d.x, ship.y - d.y);
+      if (dd < 300) {
+        controls.firing = true;
+        controls.fireAt = { x: d.x, y: d.y };
+        return controls;
+      }
+    }
+  }
+
   if (ship.fuel < 38) {
+    // Low on fuel: in Kala there is no station, so head home through the gate.
     state.targetPlanet = -1;
-    state.waypoint = { x: state.station.x, y: state.station.y };
+    state.waypoint = state.system === 'kala'
+      ? { x: state.gate.x, y: state.gate.y }
+      : { x: state.station.x, y: state.station.y };
+    return controls;
+  }
+  // Seruni fully charted: fly to the warp gate and cross into Kala.
+  if (state.system === 'seruni' && state.planets.every((p) => p.discovered)) {
+    state.targetPlanet = -1;
+    state.waypoint = { x: state.gate.x, y: state.gate.y };
     return controls;
   }
   const target = nearestUndiscovered(state);
