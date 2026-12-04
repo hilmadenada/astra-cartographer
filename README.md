@@ -33,6 +33,7 @@ network requests: the game is static files only.
 | 1–4 | Buy an upgrade at Stasiun Surya (while docked): 1 Tangki Cadangan, 2 Perisai Lambung, 3 Laser Berat, 4 Pemindai Cepat |
 | 1–3 | Pick a difficulty on the title screen: 1 Mudah, 2 Normal, 3 Sulit |
 | R | Toggle Speedrun mode on the title screen (timed run vs par 5:00 / 7:00) |
+| T | Start today's Daily Challenge from the title screen (the same mission for everyone that day) |
 | K | Open / close the Codex (lore entries for every world, the gate, the comet, the guardian) |
 | C | Continue a saved run (when a checkpoint exists) |
 | P / Esc | Pause |
@@ -68,7 +69,10 @@ grants +200 score and the true ending. **Codex:** K opens 13 lore entries
 (one per world, plus the warp gate, the comet and the guardian) that unlock as
 you play. **Speedrun:** R on the title screen starts a timed run — the win
 screen shows your time against the par times (Seruni 5:00, total 7:00) and
-your best time per difficulty. **Polish:** parallax far stars, an engine
+your best time per difficulty. **Daily Challenge:** T on the title screen
+starts today's mission — the date picks the seed, so everyone plays the same
+system; chart 4–6 worlds and mine 30–60 ore in one run for a +150 bonus, with
+the day's best score and win streak saved in the browser. **Polish:** parallax far stars, an engine
 trail, hit sparks on laser impacts, and a warp flash on crossing the gate.
 
 **Resources:** Bahan Bakar (fuel — burned by thrust, refilled at the station or
@@ -105,7 +109,8 @@ byte-identical output (verified with `diff -r`).
 - `game/src/audio.js` — synthesized sound effects and the ambient music loop (WebAudio, no files)
 - `game/src/shots.js` — autopilot that stages the four screenshot scenes (play shot stages the Golden Comet in frame)
 - `game/src/main.js` — boot + fixed-step loop + screens + first-run guide
-- `tests/logic.mjs` — 62 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio, difficulty, chain arcs, warp, save/continue, drones, boss, codex, speedrun, polish)
+- `game/src/daily.js` — Daily Challenge: date-seeded target, countdown, best score and win streak
+- `tests/logic.mjs` — 74 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio, difficulty, chain arcs, warp, save/continue, drones, boss, codex, speedrun, polish, daily challenge)
 - `game/src/random.js` — seeded RNG (mulberry32)
 - `screenshots/` — 4 real renders: title, flight, scanning, victory
 - `shots.json` — the four screenshot scenes
