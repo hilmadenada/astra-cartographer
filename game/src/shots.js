@@ -1,0 +1,147 @@
+// The screenshot scenes behind ?shot=start|play|survey|end. Each one plays the real rules
+// forward from a fresh world for a fixed number of steps, steered by a simple autopilot
+// (fly to the nearest uncharted world, scan it, refuel at the station when low, shoot a
+// nearby ore asteroid when one is close), so the frame is what a real game looks like and
+// the same seed always gives the same frame.
+import { COMET, SHIP, STEP, UPGRADES } from './config.js';
+import { EVENT_OVER, EVENT_WIN } from './world.js';
+import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
+
+const START_SECONDS = 6;
+const PLAY_SECONDS = 110;
+const SURVEY_SECONDS = 260;
+const END_LIMIT_SECONDS = 600;
+const SAMPLE = STEP;
+
+function nearestUndiscovered(state) {
+  let best = -1;
+  let bestD = Infinity;
+  state.planets.forEach((p, i) => {
+    if (p.discovered) return;
+    const d = Math.hypot(state.ship.x - p.x, state.ship.y - p.y);
+    if (d < bestD) { best = i; bestD = d; }
+  });
+  return best;
+}
+
+function nearestAsteroid(state, maxD) {
+  let best = null;
+  let bestD = maxD;
+  for (const a of state.asteroids) {
+    const d = Math.hypot(state.ship.x - a.x, state.ship.y - a.y);
+    if (d < bestD) { best = a; bestD = d; }
+  }
+  return best;
+}
+
+/** One autopilot step's controls: thrust is left to the world's waypoint steering. */
+function autopilot(world) {
+  const state = world.state;
+  const ship = state.ship;
+  const controls = { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null };
+
+  if (state.scanning >= 0) return controls; // hold still-ish while the scan runs
+
+  // Docked at the station: buy the cheapest affordable upgrade we don't own yet,
+  // so the staged frames show the workshop working (one purchase per step).
+  if (state.docked) {
+    for (const id of ['laser', 'scanner', 'tank', 'shield']) {
+      const u = UPGRADES.find((x) => x.id === id);
+      if (u && !ship.upgrades[id] && ship.ore >= u.cost) {
+        controls.buy = u.key;
+        return controls;
+      }
+    }
+  }
+
+  if (ship.fuel < 38) {
+    state.targetPlanet = -1;
+    state.waypoint = { x: state.station.x, y: state.station.y };
+    return controls;
+  }
+  const target = nearestUndiscovered(state);
+  if (target < 0) return controls;
+  const p = state.planets[target];
+  const d = Math.hypot(ship.x - p.x, ship.y - p.y) - p.size;
+  state.targetPlanet = target;
+  if (d < SHIP.scanRange - 10) {
+    controls.scan = true;
+    // Brake: cancel the waypoint so the ship holds position for the scan.
+    state.waypoint = null;
+    state.targetPlanet = target;
+  }
+  const rock = nearestAsteroid(state, 420);
+  if (rock && d > SHIP.scanRange) {
+    controls.firing = true;
+    controls.fireAt = { x: rock.x, y: rock.y };
+  }
+  return controls;
+}
+
+function runFor(world, seconds, pilot) {
+  for (let i = 0; i < seconds / SAMPLE; i += 1) {
+    const events = world.step(SAMPLE, pilot ? pilot(world) : { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, false);
+    if (events & (EVENT_OVER | EVENT_WIN)) return events;
+  }
+  return 0;
+}
+
+/**
+ * Set `world` to the named scene and return the screen to draw over it and the best score
+ * to show. Any unknown name is the title scene.
+ */
+export function stageShot(name, world) {
+  world.reset();
+  if (name !== 'play' && name !== 'survey' && name !== 'end') {
+    for (let i = 0; i < START_SECONDS / STEP; i += 1) {
+      world.step(STEP, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, true);
+    }
+    return { screen: SCREEN_TITLE, best: 0 };
+  }
+  if (name === 'play') {
+    // Play until two worlds are charted and the ship is closing on the next one, so the
+    // frame shows a planet worth reaching, a live log and real resource figures.
+    for (let i = 0; i < PLAY_SECONDS / SAMPLE; i += 1) {
+      const events = world.step(SAMPLE, autopilot(world), false);
+      if (events & (EVENT_OVER | EVENT_WIN)) break;
+      if (world.discovered() >= 2) {
+        const next = nearestUndiscovered(world.state);
+        if (next >= 0) {
+          const p = world.state.planets[next];
+          const d = Math.hypot(world.state.ship.x - p.x, world.state.ship.y - p.y);
+          if (d < 700) break;
+        }
+      }
+    }
+    // Stage the golden comet in frame, ahead of the ship, so the action shot shows it.
+    if (!world.state.over && !world.state.won) {
+      const ship = world.state.ship;
+      world.state.comet = { x: ship.x + 300, y: ship.y - 80, vx: -COMET.speed, vy: 40 };
+      world.log('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
+    }
+    const over = world.state.over;
+    return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+  }
+  if (name === 'survey') {
+    // Play until three worlds are charted, then hold a scan on the next one so the frame
+    // shows the scan ring, a full log and real resource figures.
+    let scanned = 0;
+    for (let i = 0; i < SURVEY_SECONDS / SAMPLE; i += 1) {
+      const events = world.step(SAMPLE, autopilot(world), false);
+      if (events & (EVENT_OVER | EVENT_WIN)) break;
+      scanned = world.discovered();
+      if (scanned >= 3 && world.state.scanning >= 0) {
+        // Let the scan run a little so the ring is clearly visible, then freeze the frame.
+        for (let j = 0; j < 1.0 / SAMPLE; j += 1) {
+          world.step(SAMPLE, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, false);
+        }
+        break;
+      }
+    }
+    return { screen: SCREEN_PLAY, best: world.state.score };
+  }
+  // end: play until the chart is complete (or the limit), for the victory screen.
+  runFor(world, END_LIMIT_SECONDS, autopilot);
+  if (world.state.won) return { screen: SCREEN_WIN, best: world.state.score };
+  return { screen: world.state.over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+}

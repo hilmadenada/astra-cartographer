@@ -1,0 +1,262 @@
+// Boot and the one loop: input is read every frame, the world advances in fixed 1/60 s
+// steps (several in a slow frame, none in a fast one), and the renderer paints what is there.
+// The game moves between five screens: title, play, paused, game over and victory.
+//
+// ?seed=N fixes the star system. ?shot=start|play|survey|end (with &seed=N) stages that
+// scene instead of running the loop, paints it twice and sets window.__shotReady for a
+// screenshot.
+import { BEST_KEY, GUIDE_KEY, STEP } from './config.js';
+import { createRandom } from './random.js';
+import { createWorld, EVENT_ANOMALY, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WIN } from './world.js';
+import { ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, createInput } from './input.js';
+import { createAudio } from './audio.js';
+import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
+import { stageShot } from './shots.js';
+
+/** The longest frame the loop catches up on; a longer stall (a hidden tab) is dropped, not replayed. */
+const MAX_FRAME = 0.25;
+
+const params = new URLSearchParams(window.location.search);
+const shot = params.get('shot');
+const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
+const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() * 4294967296);
+// Test hook: ?anomaly=fast makes the first side mission appear after 2 s.
+const anomalyFast = params.get('anomaly') === 'fast';
+
+const canvas = document.getElementById('game');
+const status = document.getElementById('status');
+const world = createWorld(createRandom(seed));
+const renderer = createRenderer(canvas);
+const audio = createAudio();
+// Debug handles for the automated playtest (harmless in normal play).
+window.__world = world;
+window.__audio = audio;
+
+function readBest() {
+  try {
+    return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveBest(value) {
+  try {
+    window.localStorage.setItem(BEST_KEY, String(value));
+  } catch {
+    // Storage can be off (private windows): the best score then lasts this visit only.
+  }
+}
+
+function readGuide() {
+  try {
+    return window.localStorage.getItem(GUIDE_KEY) === '1';
+  } catch {
+    return true; // Storage off: never show the guide rather than nagging every run.
+  }
+}
+
+function saveGuide() {
+  try {
+    window.localStorage.setItem(GUIDE_KEY, '1');
+  } catch {
+    // Storage off: the guide shows again next visit; harmless.
+  }
+}
+
+function runShot(name) {
+  const scene = stageShot(name, world);
+  let painted = 0;
+  function paint() {
+    renderer.draw(scene.screen, world.state, scene.best);
+    painted += 1;
+    if (painted < 2) requestAnimationFrame(paint);
+    else window.__shotReady = true;
+  }
+  requestAnimationFrame(paint);
+}
+
+function runGame() {
+  const input = createInput(canvas);
+  let screen = SCREEN_TITLE;
+  let best = readBest();
+  let accumulator = 0;
+  let last = performance.now();
+  let scanQueued = false;
+  // First-run guide: shown once, over the play screen, until Space / click or 15 s.
+  let guide = false;
+  let guideTime = 0;
+
+  // Screen readers (and anyone watching the page's text) hear the screen changes and each hit.
+  function announce(message) {
+    status.textContent = message;
+  }
+
+  function dismissGuide() {
+    guide = false;
+    saveGuide();
+    announce('Playing. Chart all seven worlds of the Seruni system.');
+  }
+
+  function startGame() {
+    world.reset();
+    accumulator = 0;
+    scanQueued = false;
+    guide = !readGuide();
+    guideTime = 0;
+    if (anomalyFast) world.state.anomalyTimer = 2;
+    screen = SCREEN_PLAY;
+    announce(guide ? 'Panduan awal. Tekan Spasi atau klik untuk mulai bermain.' : 'Playing. Chart all seven worlds of the Seruni system.');
+  }
+
+  function endGame() {
+    screen = SCREEN_OVER;
+    if (world.state.score > best) {
+      best = world.state.score;
+      saveBest(best);
+    }
+    audio.over();
+    announce(`Mission failed. Score ${world.state.score}. Best ${best}.`);
+  }
+
+  function winGame() {
+    screen = SCREEN_WIN;
+    if (world.state.score > best) {
+      best = world.state.score;
+      saveBest(best);
+    }
+    audio.win();
+    announce(`Star chart complete! Score ${world.state.score}. Best ${best}.`);
+  }
+
+  function handleActions() {
+    const actions = input.takeActions();
+    if (guide) {
+      // While the first-run guide is up, only Space / Enter dismisses it.
+      if (actions & ACTION_CONFIRM) dismissGuide();
+      return;
+    }
+    if (actions & ACTION_MUTE) {
+      const muted = audio.toggleMute();
+      announce(muted ? 'Sound off.' : 'Sound on.');
+    }
+    if (actions & ACTION_SCAN) scanQueued = true;
+    if (actions & ACTION_CONFIRM && (screen === SCREEN_TITLE || screen === SCREEN_OVER || screen === SCREEN_WIN)) {
+      audio.unlock();
+      startGame();
+    } else if (actions & ACTION_PAUSE && screen === SCREEN_PLAY) {
+      screen = SCREEN_PAUSED;
+      announce('Paused.');
+    } else if (actions & (ACTION_PAUSE | ACTION_CONFIRM) && screen === SCREEN_PAUSED) {
+      screen = SCREEN_PLAY;
+      announce('Playing.');
+    }
+  }
+
+  function handleClick() {
+    const click = input.takeClick();
+    if (!click) return;
+    if (guide) {
+      dismissGuide();
+      return;
+    }
+    if (screen === SCREEN_TITLE || screen === SCREEN_OVER || screen === SCREEN_WIN) {
+      audio.unlock();
+      startGame();
+      return;
+    }
+    if (screen !== SCREEN_PLAY) return;
+    // Click a planet to target it; anywhere else sets an autopilot waypoint.
+    const wx = click.x + world.state.camera.x;
+    const wy = click.y + world.state.camera.y;
+    let hit = -1;
+    world.state.planets.forEach((p, i) => {
+      if (Math.hypot(wx - p.x, wy - p.y) < p.size + 22) hit = i;
+    });
+    if (hit >= 0) {
+      world.state.targetPlanet = hit;
+      world.state.waypoint = { x: world.state.planets[hit].x, y: world.state.planets[hit].y };
+      announce(`Target: ${world.state.planets[hit].name}. Fly close and press E to scan.`);
+    } else {
+      world.state.targetPlanet = -1;
+      world.state.waypoint = { x: wx, y: wy };
+    }
+  }
+
+  function playEvents(events) {
+    if (events & EVENT_SCAN) audio.scan();
+    if (events & EVENT_PICKUP) audio.pickup();
+    if (events & EVENT_HIT) {
+      audio.hit();
+      announce(world.state.ship.hull <= 30 ? 'Hull critical!' : 'Asteroid hit!');
+    }
+    if (events & EVENT_FIRE) audio.fire();
+    if (events & EVENT_BREAK) audio.breakRock();
+    if (events & EVENT_DOCK) audio.dock();
+    if (events & EVENT_FUEL_LOW) audio.fuelLow();
+    if (events & EVENT_BUY) { audio.buy(); announce('Upgrade terpasang!'); }
+    if (events & EVENT_COMET) { audio.comet(); announce('Komet Emas ditangkap! +15 data, +10 bijih.'); }
+    if (events & EVENT_ANOMALY) { audio.anomaly(); announce('Anomali diselesaikan! Bonus masuk.'); }
+  }
+
+  function step() {
+    if (guide) return; // The world waits while the first-run guide is up.
+    if (screen === SCREEN_TITLE) {
+      world.step(STEP, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, true);
+      return;
+    }
+    if (screen !== SCREEN_PLAY) return;
+    const pointer = input.pointer;
+    const controls = {
+      thrust: input.thrust(),
+      firing: input.firing(),
+      fireAt: { x: pointer.x + world.state.camera.x, y: pointer.y + world.state.camera.y },
+      scan: scanQueued,
+      buy: input.takeBuy(),
+      click: null,
+    };
+    scanQueued = false;
+    const events = world.step(STEP, controls, false);
+    playEvents(events);
+    if (events & EVENT_WIN) winGame();
+    else if (events & EVENT_OVER) endGame();
+    else if (events & EVENT_HIT) announce(world.state.ship.hull <= 30 ? 'Hull critical!' : 'Asteroid hit!');
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dtMs = now - last;
+    last = now;
+    accumulator += Math.min(dtMs / 1000, MAX_FRAME);
+    if (guide) {
+      guideTime += dtMs / 1000;
+      if (guideTime >= 15) dismissGuide();
+    }
+    handleActions();
+    handleClick();
+    if (screen === SCREEN_TITLE || screen === SCREEN_PLAY) {
+      while (accumulator >= STEP && (screen === SCREEN_TITLE || screen === SCREEN_PLAY)) {
+        step();
+        accumulator -= STEP;
+      }
+    } else {
+      accumulator = 0;
+    }
+    world.state.guide = guide;
+    renderer.draw(screen, world.state, best);
+  }
+
+  // Leaving the tab pauses a running game rather than letting it drift unseen.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && screen === SCREEN_PLAY) {
+      screen = SCREEN_PAUSED;
+      announce('Paused.');
+    }
+  });
+
+  announce('Astra Cartographer. Press Space or click to launch.');
+  requestAnimationFrame(frame);
+}
+
+if (shot) runShot(shot);
+else runGame();
