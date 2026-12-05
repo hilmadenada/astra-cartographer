@@ -9,12 +9,12 @@ export const STEP = 1 / 60;
 
 export const SHIP = {
   radius: 14,
-  thrust: 240, // px/s^2
-  maxSpeed: 300,
+  thrust: 280, // px/s^2
+  maxSpeed: 350,
   drag: 0.45, // velocity lost per second when not thrusting
   turn: 0, // the ship points along its velocity; no separate turning
   scanRange: 170,
-  scanTime: 2.2, // seconds held near a planet to chart it
+  scanTime: 1.8, // seconds held near a planet to chart it
   scanMaxSpeed: 150, // the ship must be slower than this for a scan to progress
   dockRange: 90, // distance to the solar station that refuels
 };
