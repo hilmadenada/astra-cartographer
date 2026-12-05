@@ -48,6 +48,7 @@ export function createWorld(random, opts = {}) {
     state.won = false;
     state.cause = '';
     state.score = 0;
+    state.bonus = 0;
     state.difficulty = diff.id;
     state.anomalyInterval = diff.anomalyInterval;
     state.speedrun = speedrun;
@@ -74,6 +75,7 @@ export function createWorld(random, opts = {}) {
     state.docked = false;
     state.comet = null;
     state.cometTimer = 40; // the golden comet first crosses ~40 s into a run
+    state.moteTimer = 5;
     state.anomaly = null;
     state.anomalyTimer = ANOMALY.firstAt; // the first side mission appears ~30 s in
     state.anomalyKind = 0; // kinds rotate: signal, debris, storm, signal, ...
@@ -210,7 +212,7 @@ export function createWorld(random, opts = {}) {
     const timeBonus = Math.max(0, SCORE.timePar - Math.floor(state.time)) * 1;
     return state.ship.data * SCORE.perData + state.ship.ore * SCORE.perOre
       + Math.floor(state.ship.fuel) * SCORE.fuelBonus + timeBonus
-      + (state.bossDefeated ? BOSS.award : 0);
+      + (state.bossDefeated ? BOSS.award : 0) + state.bonus;
   }
 
   function step(dt, controls, attract) {
@@ -458,8 +460,23 @@ export function createWorld(random, opts = {}) {
             return events | EVENT_OVER;
           }
           break;
+        } else if (d < a.radius + SHIP.radius + 26 && speed > 200 && !a.grazed) {
+          a.grazed = true;
+          state.bonus += 5;
+          sparks(ship.x, ship.y, '#aefcff', 4);
+          state.shake = Math.max(state.shake, 0.12);
+          log('Nyaris tabrakan! +5 skor.');
         }
       }
+    }
+
+    // Drifting ore motes: the void always holds something ahead to grab.
+    state.moteTimer -= dt;
+    if (state.moteTimer <= 0 && state.pickups.length < 12) {
+      state.moteTimer = 6;
+      const a = range(random, 0, Math.PI * 2);
+      const d = range(random, 240, 420);
+      state.pickups.push({ x: ship.x + Math.cos(a) * d, y: ship.y + Math.sin(a) * d, vx: 0, vy: 0, value: 2, kind: 'ore' });
     }
 
     // --- pickups ---
@@ -484,6 +501,7 @@ export function createWorld(random, opts = {}) {
           log(`+${p.value} bahan bakar dari tangki hanyut.`);
         }
         events |= EVENT_PICKUP;
+        sparks(p.x, p.y, '#ffc857', 5);
         state.pickups.splice(i, 1);
       }
     }
@@ -1042,6 +1060,7 @@ export function createWorld(random, opts = {}) {
         difficulty: state.difficulty,
         system: state.system,
         time: Math.floor(state.time),
+        bonus: state.bonus,
         ship: {
           x: state.ship.x, y: state.ship.y, vx: state.ship.vx, vy: state.ship.vy,
           fuel: state.ship.fuel, hull: state.ship.hull, ore: state.ship.ore, data: state.ship.data,
@@ -1091,6 +1110,7 @@ export function createWorld(random, opts = {}) {
       state.ship.hullMax = s.hullMax ?? 100;
       state.ship.upgrades = { tank: false, shield: false, laser: false, scanner: false, ...s.upgrades };
       state.time = save.time;
+      state.bonus = save.bonus ?? 0;
       state.anomaliesResolved = save.anomaliesResolved ?? 0;
       state.chainArcsDone = save.chainArcsDone ?? 0;
       state.bossDefeated = save.bossDefeated === true;
