@@ -705,6 +705,8 @@ export function createRenderer(canvas){
     if(s.boss){
       const b=s.boss;
       const bp=proj(s,b.x,b.y);
+      // Render-only scale: the body reads twice as big as the 34 px hitbox.
+      const rs=BOSS.renderScale, vr=BOSS.radius*rs;
       // Telegraph: a dashed aim line to the locked shot spot.
       if(b.mode==='telegraph'){
         const ap=proj(s,b.aimX,b.aimY);
@@ -730,7 +732,7 @@ export function createRenderer(canvas){
       c.lineWidth=2;
       c.setLineDash([12,8]);
       c.beginPath();
-      c.arc(0,0,BOSS.radius+14,0,TAU);
+      c.arc(0,0,vr+14*rs,0,TAU);
       c.stroke();
       c.restore();
       c.setLineDash([]);
@@ -738,16 +740,16 @@ export function createRenderer(canvas){
       c.save();
       c.translate(bp.x,bp.y);
       c.rotate(Math.atan2(s.ship.y-b.y,s.ship.x-b.x));
-      const body=c.createLinearGradient(-BOSS.radius,0,BOSS.radius,0);
+      const body=c.createLinearGradient(-vr,0,vr,0);
       body.addColorStop(0,'#8a6a1a');
       body.addColorStop(.5,'#ffd166');
       body.addColorStop(1,'#8a6a1a');
       c.fillStyle=body;
       c.beginPath();
-      c.moveTo(BOSS.radius,0);
-      c.lineTo(0,-BOSS.radius*.75);
-      c.lineTo(-BOSS.radius*.8,0);
-      c.lineTo(0,BOSS.radius*.75);
+      c.moveTo(vr,0);
+      c.lineTo(0,-vr*.75);
+      c.lineTo(-vr*.8,0);
+      c.lineTo(0,vr*.75);
       c.closePath();
       c.fill();
       c.strokeStyle='rgba(255, 240, 180, 0.8)';
@@ -756,22 +758,22 @@ export function createRenderer(canvas){
       c.restore();
       // Core: dim while armoured, blazing while it telegraphs (the weak point).
       const coreGlow=b.vulnerable?.95:.45;
-      const core=c.createRadialGradient(bp.x,bp.y,1,bp.x,bp.y,16);
+      const core=c.createRadialGradient(bp.x,bp.y,1,bp.x,bp.y,16*rs);
       core.addColorStop(0,'rgba(255, 240, 200, '+coreGlow+')');
       core.addColorStop(.5,'rgba(255, 209, 102, '+(coreGlow*.6)+')');
       core.addColorStop(1,'rgba(255, 209, 102, 0)');
       c.fillStyle=core;
       c.beginPath();
-      c.arc(bp.x,bp.y,16,0,TAU);
+      c.arc(bp.x,bp.y,16*rs,0,TAU);
       c.fill();
       c.fillStyle=b.vulnerable?'#fff6d8':'#ffd166';
       c.beginPath();
-      c.arc(bp.x,bp.y,b.vulnerable?7:5,0,TAU);
+      c.arc(bp.x,bp.y,b.vulnerable?7*rs:5*rs,0,TAU);
       c.fill();
       // Health bar in 9 segments.
       const bw=72;
       const bx=bp.x-bw/2;
-      const by=bp.y-BOSS.radius-26;
+      const by=bp.y-vr-26;
       c.fillStyle='rgba(255,255,255,0.15)';
       rbox(c,bx,by,bw,7,3.5);
       c.fill();
@@ -1227,7 +1229,9 @@ export function createRenderer(canvas){
       yy+=2;
     }
 
-    // The discovery log.
+    // The discovery log — folded in the boss frame (s.logCollapsed), so the
+    // workshop and mission have breathing room while fighting.
+    if(!s.logCollapsed){
     yy+=12;
     c.fillStyle=PALETTE.gold;
     c.font='800 11px '+FONT;
@@ -1245,6 +1249,7 @@ export function createRenderer(canvas){
       const lines=flow(e.text,qx+34,yy,qw-34,13,2);
       yy+=4+lines*13;
       if(yy>VIEW.height-178) break;
+    }
     }
 
     // The minimap.

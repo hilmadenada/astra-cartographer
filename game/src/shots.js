@@ -166,8 +166,9 @@ export function stageShot(name, world) {
       const b = st.boss;
       // Pose the fight: boss centre-right in frame (screen ~640, ~180),
       // Tara's golden ring just left of it, ship at a 300 px standoff below
-      // the boss line so the laser clears Tara's disc.
-      b.x = tara.x + BOSS.orbit;
+      // the boss line so the laser clears Tara's disc. The boss sits 20 px
+      // farther out than its orbit, so the doubled ring clears Tara's disc.
+      b.x = tara.x + BOSS.orbit + 20;
       b.y = tara.y;
       b.angle = 0;
       b.hp = 7; // two hits in: the HP bar shows the fight underway
@@ -214,7 +215,7 @@ export function stageShot(name, world) {
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2;
         st.particles.push({
-          x: b.x - 30 + Math.cos(a) * 6, y: b.y + Math.sin(a) * 6,
+          x: b.x - BOSS.radius * BOSS.renderScale + Math.cos(a) * 6, y: b.y + Math.sin(a) * 6,
           vx: Math.cos(a) * 120, vy: Math.sin(a) * 120,
           life: 0.22, max: 0.22, color: '#ffd166', size: 2,
         });
@@ -226,6 +227,7 @@ export function stageShot(name, world) {
       ship.ore = Math.max(ship.ore, 34);
       ship.craft.engine = 1;
       st.craftOpen = true;
+      st.logCollapsed = true; // fold the log in the boss frame: workshop + mission breathe
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };

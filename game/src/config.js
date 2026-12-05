@@ -229,6 +229,7 @@ export const BOSS = {
   aimSpeed: 260,
   aimInterval: 2.6,
   vulnerableMult: 2, // laser hits during a telegraph deal double damage
+  renderScale: 2, // RENDER ONLY: the body draws 2x the 34 px hitbox; gameplay untouched.
 };
 
 /** The codex: one lore entry per world, plus the gate, the comet and the guardian. */
