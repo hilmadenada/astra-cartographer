@@ -221,18 +221,20 @@ export function stageShot(name, world) {
         });
       }
       // Fresh engine embers behind the posed ship: the flight's own embers
-      // have faded (the ship is posed still), and the M1 trail draws 1.5x
+      // have faded (the ship is posed still), and the M2 trail draws 2x
       // the M0 embers — the forged trail must show in the frame.
       for (let k = 0; k < 5; k += 1) {
         const d0 = 16 + k * 12;
         st.trail.push({ x: ship.x - Math.cos(ship.angle) * d0, y: ship.y - Math.sin(ship.angle) * d0, life: 0.65, max: 0.65 });
       }
-      // One forged engine level and ore enough for the next, so the HUD
-      // still shows the salvage levels — and the craft panel is OPEN:
-      // the frame now shows two depth signals at once, the boss fight
-      // and the forge choices (the world keeps running with it open).
+      // Two forged levels on two tracks (M2·L2) and ore enough for the
+      // next, so the HUD still shows the salvage levels — and the craft
+      // panel is OPEN. The ore shown is the remainder after forging
+      // (M2 12+22, L2 10+18 = 62 spent); 34 still buys the next tier
+      // (M3 34, L3 30), so the figure never contradicts the levels.
       ship.ore = Math.max(ship.ore, 34);
-      ship.craft.engine = 1;
+      ship.craft.engine = 2;
+      ship.craft.laser = 2;
       st.craftOpen = true;
       st.logCollapsed = true; // fold the log in the boss frame: workshop + mission breathe
       st.mapCollapsed = true; // fold the map in the boss frame too
