@@ -160,6 +160,8 @@ export function stageShot(name, world) {
       const ship = world.state.ship;
       world.state.comet = { x: ship.x + 300, y: ship.y - 80, vx: -COMET.speed, vy: 40 };
       world.log('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
+      const dr = world.state.drones[0];
+      if (dr) { dr.x = ship.x + 260; dr.y = ship.y - 100; }
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
