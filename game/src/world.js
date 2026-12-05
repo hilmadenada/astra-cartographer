@@ -2,7 +2,7 @@
 // fuel, hull, ore and a discovery log. The world advances in fixed steps; the renderer only
 // paints what is here. Nothing here touches the DOM.
 import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, WORLD, START } from './config.js';
-import { range } from './random.js';
+import { createRandom, range } from './random.js';
 
 export const EVENT_SCAN = 1;
 export const EVENT_HIT = 2;
@@ -27,6 +27,60 @@ const LASER_SPEED = 900;
 const LASER_RANGE = 520;
 const FIRE_COOLDOWN = 0.18;
 const SUN_HEAT = 5; // hull lost per second inside the sun's heat ring
+
+/** Seeded surface texture per world kind, built once at creation: craters on the
+ *  rocky and ice worlds, curved cloud bands on the giants, lava cracks on Aruna,
+ *  spore clusters on Laras and a storm vortex on Srikandi. All values are fractions
+ *  of the planet's radius, so the same texture reads at any zoom. Deterministic
+ *  per world — it uses its own generator, never the world's main random stream. */
+function textureFor(kind, seed) {
+  const rnd = createRandom(seed);
+  const R = (a, b) => a + rnd() * (b - a);
+  const dots = (n, r0, r1) => {
+    const a = [];
+    for (let i = 0; i < n; i += 1) {
+      const r = R(r0, r1);
+      const ang = R(0, Math.PI * 2);
+      const rad = R(0, Math.max(0, 0.92 - r));
+      a.push([Math.cos(ang) * rad, Math.sin(ang) * rad, r]);
+    }
+    return a;
+  };
+  if (kind === 'lava') {
+    const cracks = [];
+    for (let c = 0; c < 3; c += 1) {
+      let x = R(-0.7, 0.1);
+      let y = R(-0.6, 0.3);
+      const line = [];
+      for (let k = 0; k < 5; k += 1) {
+        line.push([x, y]);
+        x = Math.max(-0.75, Math.min(0.75, x + R(0.18, 0.42)));
+        y = Math.max(-0.75, Math.min(0.75, y + R(-0.28, 0.28)));
+      }
+      cracks.push(line);
+    }
+    return { cracks, dark: dots(2, 0.2, 0.35) };
+  }
+  if (kind === 'gas' || kind === 'dust') {
+    const bands = [];
+    for (let i = 0; i < (kind === 'gas' ? 5 : 4); i += 1) bands.push([R(-0.8, 0.8), R(0.1, 0.24), R(0.14, 0.34), rnd() < 0.5 ? 0 : 1]);
+    if (kind === 'gas') return { bands, storm: [R(-0.4, 0.4), R(-0.3, 0.4), R(0.22, 0.34), R(0.12, 0.2)] };
+    return { bands, dark: dots(2, 0.18, 0.3) };
+  }
+  if (kind === 'ocean') return { vortex: [R(-0.25, 0.25), R(-0.25, 0.25), R(0, Math.PI * 2)], dots: dots(6, 0.04, 0.09) };
+  if (kind === 'ice') return { craters: dots(7, 0.07, 0.22) };
+  if (kind === 'relic') return { craters: dots(4, 0.08, 0.2), rings: [R(0.3, 0.4), R(0.6, 0.7), R(0.85, 0.95)] };
+  if (kind === 'spore') {
+    const a = [];
+    for (let c = 0; c < 3; c += 1) {
+      const cx = R(-0.55, 0.55);
+      const cy = R(-0.55, 0.55);
+      for (let k = 0, n = 4 + Math.floor(rnd() * 2); k < n; k += 1) a.push([cx + R(-0.14, 0.14), cy + R(-0.14, 0.14), R(0.05, 0.11)]);
+    }
+    return { dots: a };
+  }
+  return { dark: dots(2, 0.2, 0.3) };
+}
 
 export function createWorld(random, opts = {}) {
   const state = {};
@@ -80,14 +134,16 @@ export function createWorld(random, opts = {}) {
     state.anomalyTimer = ANOMALY.firstAt; // the first side mission appears ~30 s in
     state.anomalyKind = 0; // kinds rotate: signal, debris, storm, signal, ...
     state.anomalyScanning = false;
-    state.planets = PLANETS.map((p) => ({
+    state.planets = PLANETS.map((p, i) => ({
       ...p, angle: p.angle, discovered: false, scanProgress: 0,
       x: SUN.x + Math.cos(p.angle) * p.orbit, y: SUN.y + Math.sin(p.angle) * p.orbit,
+      tex: textureFor(p.kind, 0x51f7 + i * 7919),
     }));
     // The Kala system waits past the warp gate: same sun's heart, three new worlds.
-    state.planetsKala = KALA_PLANETS.map((p) => ({
+    state.planetsKala = KALA_PLANETS.map((p, i) => ({
       ...p, angle: p.angle, discovered: false, scanProgress: 0,
       x: SUN.x + Math.cos(p.angle) * p.orbit, y: SUN.y + Math.sin(p.angle) * p.orbit,
+      tex: textureFor(p.kind, 0x9e37 + i * 7919),
     }));
     state.planetsOther = state.planetsKala;
     // Chained anomaly arcs: every third resolved anomaly starts the next arc.
