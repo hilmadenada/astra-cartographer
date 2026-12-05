@@ -315,6 +315,15 @@ export function stageShot(name, world) {
       for (const [dx, dy, r] of cluster) {
         world.state.asteroids.push({ x: ship.x + dx, y: ship.y + dy, vx: 0, vy: 0, radius: r, spin: 0, rot: dx * 0.01, hasOre: r > 20, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
       }
+      // A second asteroid cluster in the frame's empty top-right corner —
+      // the old gate spot, dark since the gate moved to the ship in round 60 —
+      // so the corner reads as a subject again, not empty space (screen x 636–838, y 57–213).
+      // An ore mote sits in the middle of the cluster, like the loot in the boss frame.
+      const cluster2 = [[180, -170, 24], [280, -150, 16], [330, -115, 22], [200, -60, 14], [150, -110, 21]];
+      for (const [dx, dy, r] of cluster2) {
+        world.state.asteroids.push({ x: ship.x + dx, y: ship.y + dy, vx: 0, vy: 0, radius: r, spin: 0, rot: dx * 0.01, hasOre: r > 20, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
+      }
+      world.state.pickups.push({ x: ship.x + 225, y: ship.y - 115, vx: 0, vy: 0, value: 2, kind: 'ore' });
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
