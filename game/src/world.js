@@ -374,8 +374,8 @@ export function createWorld(random, opts = {}) {
       ship.fuel = Math.max(0, ship.fuel - FUEL.thrustPerSecond * diff.fuelBurn * dt);
       if (Math.hypot(ship.vx, ship.vy) > 12) ship.angle = Math.atan2(ship.vy, ship.vx);
       // Exhaust puffs, plus a fading engine trail behind the ship.
-      state.trail.push({ x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16, life: 0.45, max: 0.45 });
-      if (state.trail.length > 28) state.trail.shift();
+      state.trail.push({ x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16, life: 0.65, max: 0.65 });
+      if (state.trail.length > 40) state.trail.shift();
       if (random() < 0.6) {
         state.particles.push({
           x: ship.x - Math.cos(ship.angle) * 16, y: ship.y - Math.sin(ship.angle) * 16,
