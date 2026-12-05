@@ -212,7 +212,7 @@ export function createWorld(random, opts = {}) {
     for (let i = 0; i < 200; i += 1) {
       state.dust.push({
         x: random() * WORLD.width, y: random() * WORLD.height,
-        size: range(random, 2, 4.5), a: range(random, 0.08, 0.2),
+        size: range(random, 2.5, 6), a: range(random, 0.12, 0.3),
         drift: range(random, 2, 9), tw: range(random, 0, Math.PI * 2),
       });
     }
