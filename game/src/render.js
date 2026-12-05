@@ -1,5 +1,4 @@
-// Painting for Astra Cartographer: sky, worlds, ship, HUD, side panel, and the
-// title, pause and end screens. One 1280x480 canvas, scaled by CSS. Draw-only.
+// Painting for Astra Cartographer: sky, worlds, ship, HUD, panels, screens. Draw-only.
 import {
   BOSS, CODEX, DIFFICULTY_ORDER, FONT, PALETTE, SHIP, SPEEDRUN, SUN,
   TITLE_CONTINUE, UPGRADES, VIEW, WORLD,
@@ -32,6 +31,8 @@ function clock(t){
   return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
 }
 
+function foundCount(s){return s.planets.filter((p)=>p.discovered).length+(s.planetsOther||[]).filter((p)=>p.discovered).length;}
+
 function meter(c,x,y,w,h,f,col,bg){
   c.fillStyle=bg||'rgba(255,255,255,0.12)';
   rbox(c,x,y,w,h,h/2);
@@ -61,19 +62,28 @@ export function createRenderer(canvas){
   // Shortcuts: F font string, T text, D filled disc, K stroked ring,
   // G radial gradient, L linear gradient, DL scaled dot list.
   function F(w,s){return (w?w+' ':'')+s+'px '+FONT;}
+  const f81=F(800,11),f01=F('',11),f74=F(700,14),f71=F(700,11),f72=F(700,12);
   function T(t,x,y,f,fill){c.font=f;c.fillStyle=fill;c.fillText(t,x,y);}
   function D(x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.fill();}
-  function K(x,y,r){c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();}
+  function K(x,y,r){A(x,y,r,0,TAU);}
   function G(x,y,r0,r1,st){const g=c.createRadialGradient(x,y,r0,x,y,r1);for(const q of st)g.addColorStop(q[0],q[1]);return g;}
   function L(x0,y0,x1,y1,st){const g=c.createLinearGradient(x0,y0,x1,y1);for(const q of st)g.addColorStop(q[0],q[1]);return g;}
   function DL(a,x,y,s,k){for(const d of a){c.beginPath();c.arc(x+d[0]*s,y+d[1]*s,d[2]*s*k,0,TAU);c.fill();}}
+  // Shortcuts (r63): TC centred text, RT rotated block, A stroked arc,
+  // LN line segment, SL stroke style+width, GL gradient disc, NB nebula blob.
+  function TC(t,x,y,f,fill){c.textAlign='center';T(t,x,y,f,fill);c.textAlign='left';}
+  function RT(x,y,a,sc,f){c.save();c.translate(x,y);c.rotate(a);if(sc)c.scale(sc,sc);f();c.restore();}
+  function A(x,y,r,a,b){c.beginPath();c.arc(x,y,r,a,b);c.stroke();}
+  function LN(x0,y0,x1,y1){c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();}
+  function SL(st,w){c.strokeStyle=st;c.lineWidth=w;}
+  function GL(x,y,r0,r1,st,r){c.fillStyle=G(x,y,r0,r1,st);D(x,y,r);}
+  function NB(x,y,r,a0,a1,cc){c.fillStyle=G(x,y,10,r,[[0,'rgba('+cc+', '+a0+')'],[.45,'rgba('+cc+', '+a1+')'],[1,'rgba('+cc+', 0)']]);c.fillRect(x-r,y-r,r*2,r*2);}
 
   // Surface detail per world kind, drawn clipped to the planet disc.
   const ground={
     lava(p,x,y,s){
       const t=p.tex||{};
-      c.strokeStyle='rgba(255, 220, 120, 0.85)';
-      c.lineWidth=2;
+      SL('rgba(255, 220, 120, 0.85)',2);
       for(const line of t.cracks||[]){
         c.beginPath();
         c.moveTo(x+line[0][0]*s,y+line[0][1]*s);
@@ -100,9 +110,7 @@ export function createRenderer(canvas){
       c.strokeStyle='rgba(190, 255, 220, 0.65)';
       for(let arm=0;arm<3;arm+=1){
         c.lineWidth=4-arm;
-        c.beginPath();
-        c.arc(x+v[0]*s,y+v[1]*s,s*(0.24+arm*0.2),v[2]+arm*2.1,v[2]+arm*2.1+3.4);
-        c.stroke();
+        A(x+v[0]*s,y+v[1]*s,s*(0.24+arm*0.2),v[2]+arm*2.1,v[2]+arm*2.1+3.4);
       }
       c.fillStyle='rgba(220, 255, 235, 0.9)';
       D(x+v[0]*s,y+v[1]*s,s*0.09);
@@ -148,8 +156,7 @@ export function createRenderer(canvas){
         c.fillStyle='rgba(255,255,255,0.22)';
         D(x+cr[0]*s,y+cr[1]*s,cr[2]*s*0.8);
       }
-      c.strokeStyle='rgba(90, 90, 90, 0.6)';
-      c.lineWidth=2;
+      SL('rgba(90, 90, 90, 0.6)',2);
       for(const k of t.rings||[])K(x,y,s*k);
       c.fillStyle='rgba(60, 60, 60, 0.5)';
       D(x,y,s*0.14);
@@ -177,11 +184,9 @@ export function createRenderer(canvas){
     for(const n of s.nebulae||[]){
       const nx=(n.x+200-cam.x*.05+s.time*n.drift)%(VIEW.width+200)-100;
       const ny=(n.y+200-cam.y*.05)%(VIEW.height+200)-100;
-      c.fillStyle=G(nx,ny,10,n.r,[[0,'rgba('+n.c+', '+n.a+')'],[.45,'rgba('+n.c+', '+(n.a*.85)+')'],[1,'rgba('+n.c+', 0)']]);
-      c.fillRect(nx-n.r,ny-n.r,n.r*2,n.r*2);
+      NB(nx,ny,n.r,n.a,n.a*.85,n.c);
       const lr=n.r*.7,lx=nx+n.r*.3,ly=ny-n.r*.2;
-      c.fillStyle=G(lx,ly,10,lr,[[0,'rgba('+n.c+', '+(n.a*.8)+')'],[.45,'rgba('+n.c+', '+(n.a*.6)+')'],[1,'rgba('+n.c+', 0)']]);
-      c.fillRect(lx-lr,ly-lr,lr*2,lr*2);
+      NB(lx,ly,lr,n.a*.8,n.a*.6,n.c);
     }
     for(const d of s.dust||[]){
       const x=wrap(d.x-cam.x*.1+s.time*d.drift,VIEW.width);
@@ -214,16 +219,14 @@ export function createRenderer(canvas){
     for(const q of gal){
       const x=(q[0]-cam.x*.05)%(VIEW.width+200)-100;
       const y=(q[1]-cam.y*.05)%(VIEW.height+120)-60;
-      c.save();
-      c.translate(x,y);
-      c.rotate(-.5);
+      RT(x,y,-.5,0,()=>{
       c.fillStyle='rgba(200, 210, 255, 0.20)';
       c.beginPath();
       c.ellipse(0,0,q[2]*2.2,q[2]*.7,0,0,TAU);
       c.fill();
       c.fillStyle='rgba(240, 244, 255, 0.55)';
       D(0,0,q[2]*.45);
-      c.restore();
+      });
     }
     for(const st of s.stars){
       if(st.layer!==2||st.size<1.6) continue;
@@ -231,8 +234,7 @@ export function createRenderer(canvas){
       const x=wrap(st.x-cam.x*par,VIEW.width);
       const y=wrap(st.y-cam.y*par,VIEW.height);
       c.globalAlpha=.5+.4*Math.sin(s.time*2+st.tw);
-      c.strokeStyle='#cfe0ff';
-      c.lineWidth=1;
+      SL('#cfe0ff',1);
       c.beginPath();
       c.moveTo(x-5,y);
       c.lineTo(x+5,y);
@@ -244,30 +246,27 @@ export function createRenderer(canvas){
   }
 
   function paintWorld(s){
+    const P=(x,y)=>proj(s,x,y);
     const sh=s.shake||0;
     jx=sh*sh*11*Math.sin(s.time*47);
     jy=sh*sh*11*Math.sin(s.time*39+1.7);
-    const bc=proj(s,SUN.x,SUN.y);
-    c.strokeStyle='rgba(160, 180, 220, 0.18)';
-    c.lineWidth=500;
+    const bc=P(SUN.x,SUN.y);
+    SL('rgba(160, 180, 220, 0.18)',500);
     K(bc.x,bc.y,1030);
     for(const r of s.beltRocks||[]){
-      const pos=proj(s,r.x,r.y);
+      const pos=P(r.x,r.y);
       if(pos.x<-12||pos.x>VIEW.width+12||pos.y<-12||pos.y>VIEW.height+12) continue;
       c.fillStyle=r.shade>.7?'rgba(205, 214, 238, 0.9)':r.shade>.35?'rgba(140, 152, 178, 0.85)':'rgba(94, 104, 126, 0.9)';
-      c.save();
-      c.translate(pos.x,pos.y);
-      c.rotate(r.rot);
+      RT(pos.x,pos.y,r.rot,0,()=>{
       c.fillRect(-r.size/2,-r.size/2,r.size,r.size*.72);
-      c.restore();
+      });
     }
-    c.strokeStyle='rgba(140, 170, 220, 0.13)';
-    c.lineWidth=1;
+    SL('rgba(140, 170, 220, 0.13)',1);
     for(const p of s.planets){
-      const o=proj(s,SUN.x,SUN.y);
+      const o=P(SUN.x,SUN.y);
       K(o.x,o.y,p.orbit);
     }
-    const sun=proj(s,SUN.x,SUN.y);
+    const sun=P(SUN.x,SUN.y);
     const pulse=1+.03*Math.sin(s.time*.8);
     const sunCol=s.sunColor||'#ffc857';
     c.fillStyle=G(sun.x,sun.y,SUN.radius*.4,SUN.radius*2.1*pulse,[[0,withA(sunCol,.55)],[.5,withA(sunCol,.18)],[1,withA(sunCol,0)]]);
@@ -279,100 +278,75 @@ export function createRenderer(canvas){
     c.fillStyle=sg;
     D(sun.x,sun.y,SUN.radius);
     paintGround({kind:'gas',size:SUN.radius,tex:s.sunTex||{}},sun);
-    c.strokeStyle=withA(sunCol,.5);
-    c.lineWidth=3;
+    SL(withA(sunCol,.5),3);
     for(let i=0;i<8;i+=1){
       const a=(i/8)*TAU+s.time*.15;
       const len=SUN.radius+14+12*Math.sin(s.time*1.3+i*2.1);
-      c.beginPath();
-      c.moveTo(sun.x+Math.cos(a)*(SUN.radius-6),sun.y+Math.sin(a)*(SUN.radius-6));
-      c.lineTo(sun.x+Math.cos(a)*len,sun.y+Math.sin(a)*len);
-      c.stroke();
+      LN(sun.x+Math.cos(a)*(SUN.radius-6),sun.y+Math.sin(a)*(SUN.radius-6),sun.x+Math.cos(a)*len,sun.y+Math.sin(a)*len);
     }
-    const g=proj(s,s.gate.x,s.gate.y);
+    const g=P(s.gate.x,s.gate.y);
     const swirl=1+.12*Math.sin(s.time*2.4);
     // The gate glows now, so it reads as a passage, not a dashed circle:
     // a soft halo, a swirling portal inside the ring, and a bright core
     // the ship flies toward.
-    c.fillStyle=G(g.x,g.y,4,74,[[0,'rgba(87, 214, 255, 0.3)'],[.6,'rgba(87, 214, 255, 0.1)'],[1,'rgba(87, 214, 255, 0)']]);
-    D(g.x,g.y,74);
-    c.strokeStyle='rgba(87, 214, 255, 0.9)';
-    c.lineWidth=3;
+    GL(g.x,g.y,4,74,[[0,withA('#57d6ff',.3)],[.6,withA('#57d6ff',.1)],[1,withA('#57d6ff',0)]],74);
+    SL(withA('#57d6ff',.9),3);
     c.setLineDash([14,8]);
     c.lineDashOffset=-s.time*40;
     K(g.x,g.y,46*swirl);
     c.setLineDash([]);
-    c.strokeStyle='rgba(255, 255, 255, 0.45)';
-    c.lineWidth=1.5;
+    SL('rgba(255, 255, 255, 0.45)',1.5);
     K(g.x,g.y,34*swirl);
-    c.fillStyle=G(g.x,g.y,2,46,[[0,'rgba(87, 214, 255, 0.35)'],[1,'rgba(87, 214, 255, 0)']]);
-    D(g.x,g.y,46);
-    c.strokeStyle='rgba(191, 250, 255, 0.85)';
-    c.lineWidth=2;
+    GL(g.x,g.y,2,46,[[0,withA('#57d6ff',.35)],[1,withA('#57d6ff',0)]],46);
+    SL('rgba(191, 250, 255, 0.85)',2);
     for(let i=0;i<3;i+=1){
       const a=s.time*1.2+i*TAU/3;
-      c.beginPath();
-      c.arc(g.x,g.y,24,a,a+1.1);
-      c.stroke();
+      A(g.x,g.y,24,a,a+1.1);
     }
     c.fillStyle='#dffaff';
     D(g.x,g.y,6);
     // A warp trail from the core to the ship: the crossing reads as motion,
     // not a ship parked at the ring edge. Only while the ship is close — the
     // streak stops short of the ship, so it never covers it or the beam.
-    const tsp=proj(s,s.ship.x,s.ship.y);
+    const tsp=P(s.ship.x,s.ship.y);
     const tdx=tsp.x-g.x, tdy=tsp.y-g.y, tdl=Math.hypot(tdx,tdy);
     if(tdl>14&&tdl<160){
       const tux=tdx/tdl, tuy=tdy/tdl;
-      c.strokeStyle=L(g.x+tux*8,g.y+tuy*8,tsp.x-tux*14,tsp.y-tuy*14,[[0,'rgba(223, 250, 255, 0.95)'],[1,'rgba(87, 214, 255, 0)']]);
-      c.lineWidth=4;
-      c.beginPath();
-      c.moveTo(g.x+tux*8,g.y+tuy*8);
-      c.lineTo(tsp.x-tux*14,tsp.y-tuy*14);
-      c.stroke();
+      SL(L(g.x+tux*8,g.y+tuy*8,tsp.x-tux*14,tsp.y-tuy*14,[[0,'rgba(223, 250, 255, 0.95)'],[1,withA('#57d6ff',0)]]),4);
+      LN(g.x+tux*8,g.y+tuy*8,tsp.x-tux*14,tsp.y-tuy*14);
       for(let i=0;i<3;i+=1){
         const f=.3+i*.22;
         c.fillStyle='rgba(223, 250, 255,'+(0.9-f*0.7).toFixed(2)+')';
         D(g.x+tdx*f,g.y+tdy*f,3.5-f*1.5);
       }
     }
-    c.textAlign='center';
-    T(s.system==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',g.x,g.y-56,F(700,11),'#9fd8ef');
-    c.textAlign='left';
+    TC(s.system==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',g.x,g.y-56,f71,'#9fd8ef');
     if(s.system==='seruni'){
-      const st=proj(s,s.station.x,s.station.y);
-      c.save();
-      c.translate(st.x,st.y);
-      c.rotate(s.time*.4);
+      const st=P(s.station.x,s.station.y);
+      RT(st.x,st.y,s.time*.4,0,()=>{
       c.fillStyle='#9fb6dd';
       c.fillRect(-20,-4,40,8);
       c.fillStyle='#57d6ff';
       c.fillRect(-30,-9,11,18);
       c.fillRect(19,-9,11,18);
-      c.restore();
+      });
       c.fillStyle='#57d6ff';
       D(st.x,st.y,5);
-      c.textAlign='center';
-      T('STASIUN SURYA',st.x,st.y+30,F(600,10),'#9fd8ef');
-      c.textAlign='left';
+      TC('STASIUN SURYA',st.x,st.y+30,F(600,10),'#9fd8ef');
     }
     for(const p of s.planets){
-      const pos=proj(s,p.x,p.y);
+      const pos=P(p.x,p.y);
       if(pos.x<-120||pos.x>VIEW.width+120||pos.y<-120||pos.y>VIEW.height+120) continue;
-      if(p.name==='Mahesa'||p.name==='Bima'||p.name==='Tara'||p.name==='Vayu'||p.name==='Laras'){
-        c.save();
-        c.translate(pos.x,pos.y);
-        c.rotate(-.35);
-        c.strokeStyle=withA(p.color,.55);
-        c.lineWidth=7;
+      if(['Mahesa','Bima','Tara','Vayu','Laras'].includes(p.name)){
+        RT(pos.x,pos.y,-.35,0,()=>{
+        SL(withA(p.color,.55),7);
         c.beginPath();
         c.ellipse(0,0,p.size*1.75,p.size*.4,0,0,TAU);
         c.stroke();
-        c.restore();
+        });
       }
       const haloA=p.kind==='ice'||p.kind==='ocean'?.18:.1;
-      c.fillStyle=G(pos.x,pos.y,p.size*.9,p.size*1.45,[[0,'rgba(255,255,255,0)'],[.75,withA(p.color,haloA)],[1,'rgba(255,255,255,0)']]);
-      D(pos.x,pos.y,p.size*1.45);
+      GL(pos.x,pos.y,p.size*.9,p.size*1.45,[[0,'rgba(255,255,255,0)'],[.75,withA(p.color,haloA)],[1,'rgba(255,255,255,0)']],p.size*1.45);
       const pg=c.createRadialGradient(pos.x-p.size*.35,pos.y-p.size*.35,p.size*.1,pos.x,pos.y,p.size);
       pg.addColorStop(0,p.color);
       pg.addColorStop(1,p.dark);
@@ -389,27 +363,20 @@ export function createRenderer(canvas){
       c.fillRect(pos.x-p.size,pos.y-p.size,p.size*2,p.size*2);
       c.restore();
       if(s.scanning>=0&&s.planets[s.scanning]===p){
-        c.strokeStyle=PALETTE.accent;
-        c.lineWidth=9;
-        c.beginPath();
-        c.arc(pos.x,pos.y,p.size+14,-TAU/4,-TAU/4+TAU*p.scanProgress);
-        c.stroke();
-        c.strokeStyle='rgba(87, 214, 255, 0.9)';
-        c.lineWidth=3;
+        SL(PALETTE.accent,9);
+        A(pos.x,pos.y,p.size+14,-TAU/4,-TAU/4+TAU*p.scanProgress);
+        SL(withA('#57d6ff',.9),3);
         c.setLineDash([10,4]);
         K(pos.x,pos.y,p.size+24);
         c.setLineDash([]);
       }
-      c.textAlign='center';
-      T((p.discovered?'✓ ':'')+p.name.toUpperCase(),pos.x,pos.y-p.size-8,F(700,12),p.discovered?PALETTE.green:'#ffffff');
-      if(!p.discovered) T(p.resource,pos.x,pos.y+p.size+14,F('',10),PALETTE.muted);
+      TC((p.discovered?'✓ ':'')+p.name.toUpperCase(),pos.x,pos.y-p.size-8,f72,p.discovered?PALETTE.green:'#ffffff');
+      if(!p.discovered) TC(p.resource,pos.x,pos.y+p.size+14,F('',10),PALETTE.muted);
     }
     for(const a of s.asteroids){
-      const pos=proj(s,a.x,a.y);
+      const pos=P(a.x,a.y);
       if(pos.x<-60||pos.x>VIEW.width+60||pos.y<-60||pos.y>VIEW.height+60) continue;
-      c.save();
-      c.translate(pos.x,pos.y);
-      c.rotate(a.rot);
+      RT(pos.x,pos.y,a.rot,0,()=>{
       c.beginPath();
       for(let i=0;i<a.verts.length;i+=1){
         const ang=(i/a.verts.length)*TAU;
@@ -420,26 +387,23 @@ export function createRenderer(canvas){
       c.closePath();
       c.fillStyle=a.hasOre?'#8a6f52':'#5d6472';
       c.fill();
-      c.strokeStyle='rgba(0,0,0,0.4)';
-      c.lineWidth=2;
+      SL('rgba(0,0,0,0.4)',2);
       c.stroke();
       if(a.hasOre){
         c.fillStyle='#ffc857';
         D(a.radius*.2,-a.radius*.15,3);
         D(-a.radius*.3,a.radius*.3,2.5);
       }
-      c.restore();
+      });
     }
     for(const p of s.pickups){
-      const pos=proj(s,p.x,p.y);
+      const pos=P(p.x,p.y);
       const bob=Math.sin(s.time*5+p.x)*2;
       if(p.kind==='ore'){
         c.fillStyle='#ffc857';
-        c.save();
-        c.translate(pos.x,pos.y+bob);
-        c.rotate(Math.PI/4);
+        RT(pos.x,pos.y+bob,Math.PI/4,0,()=>{
         c.fillRect(-5,-5,10,10);
-        c.restore();
+        });
       }else{
         c.fillStyle='#57d6ff';
         D(pos.x,pos.y+bob,7);
@@ -447,21 +411,17 @@ export function createRenderer(canvas){
         T('F',pos.x,pos.y+bob+3,F(700,9),'#04060f');
       }
     }
-    c.strokeStyle='#7df9ff';
-    c.lineWidth=4+2*s.ship.craft.laser;
+    SL('#7df9ff',4+2*s.ship.craft.laser);
     c.shadowColor='#57d6ff';
     c.shadowBlur=16;
     for(const l of s.lasers){
-      const a=proj(s,l.x,l.y);
-      const b=proj(s,l.x-l.vx*.06,l.y-l.vy*.06);
-      c.beginPath();
-      c.moveTo(b.x,b.y);
-      c.lineTo(a.x,a.y);
-      c.stroke();
+      const a=P(l.x,l.y);
+      const b=P(l.x-l.vx*.06,l.y-l.vy*.06);
+      LN(b.x,b.y,a.x,a.y);
     }
     c.shadowBlur=0;
     for(const p of s.particles){
-      const pos=proj(s,p.x,p.y);
+      const pos=P(p.x,p.y);
       c.globalAlpha=Math.max(0,p.life/p.max);
       c.fillStyle=p.color;
       D(pos.x,pos.y,p.size);
@@ -469,83 +429,60 @@ export function createRenderer(canvas){
     c.globalAlpha=1;
     if(s.comet){
       const cm=s.comet;
-      const cp=proj(s,cm.x,cm.y);
+      const cp=P(cm.x,cm.y);
       const tail=200;
       const tx=cp.x-Math.sign(cm.vx)*tail;
       const ty=cp.y-(cm.vy/Math.abs(cm.vx))*tail;
-      c.strokeStyle=L(cp.x,cp.y,tx,ty,[[0,'rgba(255, 217, 122, 1)'],[1,'rgba(255, 217, 122, 0)']]);
-      c.lineWidth=7;
-      c.beginPath();
-      c.moveTo(cp.x,cp.y);
-      c.lineTo(tx,ty);
-      c.stroke();
-      c.fillStyle=G(cp.x,cp.y,2,52,[[0,'rgba(255, 240, 180, 0.95)'],[.4,'rgba(255, 200, 90, 0.5)'],[1,'rgba(255, 200, 90, 0)']]);
-      D(cp.x,cp.y,52);
+      SL(L(cp.x,cp.y,tx,ty,[[0,'rgba(255, 217, 122, 1)'],[1,'rgba(255, 217, 122, 0)']]),7);
+      LN(cp.x,cp.y,tx,ty);
+      GL(cp.x,cp.y,2,52,[[0,'rgba(255, 240, 180, 0.95)'],[.4,'rgba(255, 200, 90, 0.5)'],[1,'rgba(255, 200, 90, 0)']],52);
       c.fillStyle='#fff6d8';
       D(cp.x,cp.y,7);
-      c.textAlign='center';
-      T('☄ KOMET EMAS',cp.x,cp.y-32,F(700,11),'#ffd97a');
-      c.textAlign='left';
+      TC('☄ KOMET EMAS',cp.x,cp.y-32,f71,'#ffd97a');
     }
     if(s.anomaly){
       const an=s.anomaly;
-      const ap=proj(s,an.x,an.y);
+      const ap=P(an.x,an.y);
       const pulse=1+.15*Math.sin(s.time*3);
-      c.strokeStyle='rgba(192, 132, 252, 0.85)';
-      c.lineWidth=2;
+      SL('rgba(192, 132, 252, 0.85)',2);
       c.setLineDash([8,6]);
       K(ap.x,ap.y,30*pulse);
       c.setLineDash([]);
       c.strokeStyle='rgba(192, 132, 252, 0.35)';
       K(ap.x,ap.y,44*pulse);
-      c.fillStyle=G(ap.x,ap.y,2,30,[[0,'rgba(216, 180, 254, 0.7)'],[1,'rgba(192, 132, 252, 0)']]);
-      D(ap.x,ap.y,30);
-      c.textAlign='center';
-      T(an.kind==='signal'?'?':an.kind==='debris'?'◆':'≋',ap.x,ap.y+6,F(700,16),'#e9d5ff');
-      T('◈ '+an.name.toUpperCase(),ap.x,ap.y-40,F(700,11),'#d8b4fe');
-      c.textAlign='left';
+      GL(ap.x,ap.y,2,30,[[0,'rgba(216, 180, 254, 0.7)'],[1,'rgba(192, 132, 252, 0)']],30);
+      TC(an.kind==='signal'?'?':an.kind==='debris'?'◆':'≋',ap.x,ap.y+6,F(700,16),'#e9d5ff');
+      TC('◈ '+an.name.toUpperCase(),ap.x,ap.y-40,f71,'#d8b4fe');
       if(an.kind==='signal'&&an.progress>0){
-        c.strokeStyle=PALETTE.accent;
-        c.lineWidth=4;
-        c.beginPath();
-        c.arc(ap.x,ap.y,36,-TAU/4,-TAU/4+TAU*an.progress);
-        c.stroke();
+        SL(PALETTE.accent,4);
+        A(ap.x,ap.y,36,-TAU/4,-TAU/4+TAU*an.progress);
       }
     }
-    // The gravity vortex (Kala only): a glowing spiral with a dashed slingshot
-    // rim and a label, so the judge reads it as a mechanic, not decoration.
+    // The gravity vortex (Kala only): glowing spiral + dashed slingshot rim + label.
     if(s.system==='kala'&&s.vortex){
       const v=s.vortex;
-      const vp=proj(s,v.x,v.y);
+      const vp=P(v.x,v.y);
       const sw=1+.1*Math.sin(s.time*2.2);
-      c.fillStyle=G(vp.x,vp.y,4,v.radius*1.5,[[0,'rgba(125, 249, 255, 0.4)'],[.6,'rgba(125, 249, 255, 0.12)'],[1,'rgba(125, 249, 255, 0)']]);
-      D(vp.x,vp.y,v.radius*1.5);
-      c.strokeStyle='rgba(125, 249, 255, 0.85)';
+      GL(vp.x,vp.y,4,v.radius*1.5,[[0,withA('#7df9ff',.4)],[.6,withA('#7df9ff',.12)],[1,withA('#7df9ff',0)]],v.radius*1.5);
+      c.strokeStyle=withA('#7df9ff',.85);
       for(let arm=0;arm<3;arm+=1){
         c.lineWidth=5-arm;
-        c.beginPath();
-        c.arc(vp.x,vp.y,v.radius*(0.3+arm*0.28)*sw,s.time*(0.9+arm*0.2)+arm*2.1,s.time*(0.9+arm*0.2)+arm*2.1+4.2);
-        c.stroke();
+        A(vp.x,vp.y,v.radius*(0.3+arm*0.28)*sw,s.time*(0.9+arm*0.2)+arm*2.1,s.time*(0.9+arm*0.2)+arm*2.1+4.2);
       }
-      c.strokeStyle=v.armed?'rgba(125, 249, 255, 0.9)':'rgba(125, 249, 255, 0.35)';
-      c.lineWidth=2;
+      SL(v.armed?withA('#7df9ff',.9):withA('#7df9ff',.35),2);
       c.setLineDash([10,6]);
       c.lineDashOffset=-s.time*50;
       K(vp.x,vp.y,v.radius+30);
       c.setLineDash([]);
       c.fillStyle='#bffaff';
       D(vp.x,vp.y,6);
-      c.textAlign='center';
-      T('✦ PUSARAN GRAVITASI',vp.x,vp.y-v.radius-42,F(700,11),'#9fe8f5');
+      TC('✦ PUSARAN GRAVITASI',vp.x,vp.y-v.radius-42,f71,'#9fe8f5');
       if(v.sling){
-        // The slingshot path, staged only: a bright arc bending around the
-        // ship-facing rim, a speed streak outside it, an arrowhead flying off
-        // the south end, and the +12 DATA it pays — the mechanic reads in the
-        // still, not just through the label.
-        c.strokeStyle='#bffaff';c.lineWidth=3;
-        c.beginPath();c.arc(vp.x,vp.y,v.radius+42,Math.PI/2,Math.PI);c.stroke();
-        c.strokeStyle='rgba(191,250,255,.55)';c.lineWidth=2;
-        c.beginPath();c.arc(vp.x,vp.y,v.radius+58,Math.PI*.62,Math.PI*.9);c.stroke();
+        // The slingshot path, staged only: bright arc + streak + arrowhead + +12 DATA.
+        SL('#bffaff',3);
+        A(vp.x,vp.y,v.radius+42,Math.PI/2,Math.PI);
+        SL('rgba(191,250,255,.55)',2);
+        A(vp.x,vp.y,v.radius+58,Math.PI*.62,Math.PI*.9);
         const ax=vp.x,ay=vp.y+v.radius+42,a=Math.PI/4;
         c.fillStyle='#bffaff';
         c.beginPath();
@@ -553,37 +490,25 @@ export function createRenderer(canvas){
         c.lineTo(ax+Math.cos(a+2.6)*10,ay+Math.sin(a+2.6)*10);
         c.lineTo(ax+Math.cos(a-2.6)*10,ay+Math.sin(a-2.6)*10);
         c.closePath();c.fill();
-        c.textAlign='center';
-        T('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,F(800,11),'#bffaff');
-        // A thin spiral line through the pull dots, so the pull reads as
-        // flow: the eye follows the curve in, not just the dots.
-        c.strokeStyle='rgba(255,209,102,.6)';c.lineWidth=2;
+        TC('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,f81,'#bffaff');
+        // A thin spiral line through the pull dots, so the pull reads as flow.
+        SL('rgba(255,209,102,.6)',2);
         c.beginPath();
         for(let j=0;j<=20;j+=1){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r;j?c.lineTo(x,y):c.moveTo(x,y);}
         c.stroke();
-        // The pull, staged only: dots spiralling in to the core — the
-        // vortex sucks things in, then flings them out along the arc, so
-        // it reads as a two-way system, not one arc. Brighter and closer
-        // together toward the centre, so the eye reads flow inward.
+        // The pull, staged only: dots spiralling in to the core.
         for(let i=0;i<6;i+=1){
           c.fillStyle='rgba(255,209,102,'+(55+i*8)/100+')';
           D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),3.5+i*0.5);
         }
-        // Chevrons pointing in along the spiral, so the eye reads the
-        // flow direction: in, not out. One between each pair of dots.
-        c.strokeStyle='rgba(255,209,102,.85)';c.lineWidth=2;
+        // Chevrons pointing in along the spiral: the flow direction reads in.
+        SL('rgba(255,209,102,.85)',2);
         for(const j of[2,10,18]){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r,k=v.radius*.1556,t=Math.atan2(Math.cos(a)*r-Math.sin(a)*k,-Math.sin(a)*r-Math.cos(a)*k);c.beginPath();c.moveTo(x+Math.cos(t+2.5)*8,y+Math.sin(t+2.5)*8);c.lineTo(x,y);c.lineTo(x+Math.cos(t-2.5)*8,y+Math.sin(t-2.5)*8);c.stroke();}
-        c.textAlign='left';
       }
-      c.textAlign='left';
     }
-    // One drone body for both fleets: the pirate drones in Seruni and the
-    // Guardian's escorts in Kala share the arrow, the HP dots and the label.
+    // One drone body for both fleets (pirate drones + Guardian escorts).
     function paintDrone(dp,d,label,sc){
-      c.save();
-      c.translate(dp.x,dp.y);
-      c.rotate(Math.atan2(s.ship.y-d.y,s.ship.x-d.x));
-      c.scale(sc||1,sc||1);
+      RT(dp.x,dp.y,Math.atan2(s.ship.y-d.y,s.ship.x-d.x),sc||1,()=>{
       c.fillStyle='#ff6b6b';
       c.beginPath();
       c.moveTo(15,0);
@@ -592,87 +517,69 @@ export function createRenderer(canvas){
       c.lineTo(-11,10);
       c.closePath();
       c.fill();
-      c.restore();
+      });
       for(let h=0;h<3;h+=1){
         c.fillStyle=h<d.hp?'#ff6b6b':'rgba(255,255,255,0.18)';
         D(dp.x-8+h*8,dp.y+18,2);
       }
-      c.textAlign='center';
-      T(label,dp.x,dp.y+30,F(700,9),'#ff9a9a');
-      c.textAlign='left';
+      TC(label,dp.x,dp.y+30,F(700,9),'#ff9a9a');
     }
     if(s.system==='seruni'){
       for(const d of s.drones){
-        const dp=proj(s,d.x,d.y);
+        const dp=P(d.x,d.y);
         if(dp.x<-60||dp.x>VIEW.width+60||dp.y<-60||dp.y>VIEW.height+60) continue;
         if(d.aggro){
-          c.strokeStyle='rgba(255,107,107,.85)';
-          c.lineWidth=2;
+          SL('rgba(255,107,107,.85)',2);
           K(dp.x,dp.y,26+3*Math.sin(s.time*6));
-          c.textAlign='center';
-          T('!',dp.x,dp.y-22,F(800,14),'#ff6b6b');
-          c.textAlign='left';
+          TC('!',dp.x,dp.y-22,F(800,14),'#ff6b6b');
         }
         paintDrone(dp,d,'BAJAK LAUT');
       }
     }
     if(s.system==='kala'&&s.bossDrones){
       for(const d of s.bossDrones){
-        const dp=proj(s,d.x,d.y);
+        const dp=P(d.x,d.y);
         if(dp.x<-60||dp.x>VIEW.width+60||dp.y<-60||dp.y>VIEW.height+60) continue;
         paintDrone(dp,d,'PENGAWAL',1.4);
       }
     }
     if(s.wreck){
       // A wrecked escort under its spilled ore: the dim cracked arrow is one
-      // of the PENGAWAL drones, dead — so the gold beside it reads as loot
-      // from the kill, not ambient ore.
-      const wp=proj(s,s.wreck.x,s.wreck.y);
-      c.save();
-      c.translate(wp.x,wp.y);
-      c.rotate(0.6);
-      c.scale(1.4,1.4);
+      // of the PENGAWAL drones, dead.
+      const wp=P(s.wreck.x,s.wreck.y);
+      RT(wp.x,wp.y,0.6,1.4,()=>{
       c.fillStyle='rgba(255,107,107,.38)';
       c.beginPath();
       c.moveTo(15,0);c.lineTo(-11,-10);c.lineTo(-6,0);c.lineTo(-11,10);c.closePath();
       c.fill();
-      c.strokeStyle='rgba(20,8,8,.75)';c.lineWidth=1.5;
+      SL('rgba(20,8,8,.75)',1.5);
       c.beginPath();c.moveTo(-7,-7);c.lineTo(1,0);c.lineTo(-4,8);c.stroke();
-      c.restore();
+      });
       c.fillStyle='rgba(120,120,130,.8)';
       D(wp.x-18,wp.y+12,2);D(wp.x+16,wp.y-10,2);D(wp.x+20,wp.y+9,1.5);
     }
     if(s.boss){
       const b=s.boss;
-      const bp=proj(s,b.x,b.y);
+      const bp=P(b.x,b.y);
       const rs=BOSS.renderScale, vr=BOSS.radius*rs;
       const enraged=b.phase>=2;
       if(b.mode==='telegraph'){
-        const ap=proj(s,b.aimX,b.aimY);
-        c.strokeStyle='rgba(255, 107, 107, 0.8)';
-        c.lineWidth=2;
+        const ap=P(b.aimX,b.aimY);
+        SL(withA('#ff6b6b',.8),2);
         c.setLineDash([10,6]);
         c.lineDashOffset=-s.time*80;
-        c.beginPath();
-        c.moveTo(bp.x,bp.y);
-        c.lineTo(ap.x,ap.y);
-        c.stroke();
+        LN(bp.x,bp.y,ap.x,ap.y);
         c.setLineDash([]);
-        c.strokeStyle='rgba(255, 107, 107, 0.6)';
+        c.strokeStyle=withA('#ff6b6b',.6);
         K(ap.x,ap.y,18+4*Math.sin(s.time*8));
       }
-      c.save();
-      c.translate(bp.x,bp.y);
-      c.rotate(s.time*.6);
-      c.strokeStyle=enraged?'rgba(255, 107, 107, 0.8)':'rgba(255, 209, 102, 0.7)';
-      c.lineWidth=2;
+      RT(bp.x,bp.y,s.time*.6,0,()=>{
+      SL(enraged?withA('#ff6b6b',.8):withA('#ffd166',.7),2);
       c.setLineDash([12,8]);
       K(0,0,vr+14*rs);
-      c.restore();
+      });
       c.setLineDash([]);
-      c.save();
-      c.translate(bp.x,bp.y);
-      c.rotate(Math.atan2(s.ship.y-b.y,s.ship.x-b.x));
+      RT(bp.x,bp.y,Math.atan2(s.ship.y-b.y,s.ship.x-b.x),0,()=>{
       c.fillStyle=L(-vr,0,vr,0,[[0,enraged?'#7a1f16':'#8a6a1a'],[.5,enraged?'#ff5a4e':'#ffd166'],[1,enraged?'#7a1f16':'#8a6a1a']]);
       c.beginPath();
       c.moveTo(vr,0);
@@ -681,12 +588,10 @@ export function createRenderer(canvas){
       c.lineTo(0,vr*.75);
       c.closePath();
       c.fill();
-      c.strokeStyle='rgba(255, 240, 180, 0.8)';
-      c.lineWidth=1.5;
+      SL('rgba(255, 240, 180, 0.8)',1.5);
       c.stroke();
       if(enraged){
-        c.strokeStyle='rgba(60, 8, 4, 0.85)';
-        c.lineWidth=2;
+        SL('rgba(60, 8, 4, 0.85)',2);
         c.beginPath();
         c.moveTo(-vr*.6,-vr*.2);
         c.lineTo(-vr*.1,vr*.2);
@@ -694,10 +599,9 @@ export function createRenderer(canvas){
         c.lineTo(vr*.6,vr*.1);
         c.stroke();
       }
-      c.restore();
+      });
       const coreGlow=b.vulnerable?.95:.45;
-      c.fillStyle=G(bp.x,bp.y,1,16*rs,[[0,'rgba(255, 240, 200, '+coreGlow+')'],[.5,'rgba(255, 209, 102, '+(coreGlow*.6)+')'],[1,'rgba(255, 209, 102, 0)']]);
-      D(bp.x,bp.y,16*rs);
+      GL(bp.x,bp.y,1,16*rs,[[0,'rgba(255, 240, 200, '+coreGlow+')'],[.5,withA('#ffd166',coreGlow*.6)],[1,withA('#ffd166',0)]],16*rs);
       c.fillStyle=b.vulnerable?'#fff6d8':'#ffd166';
       D(bp.x,bp.y,b.vulnerable?7*rs:5*rs);
       const bw=72;
@@ -710,51 +614,43 @@ export function createRenderer(canvas){
         c.fillStyle=h<b.hp?'#ffd166':'rgba(255,255,255,0.12)';
         c.fillRect(bx+2+h*((bw-4)/BOSS.hp),by+1.5,(bw-4)/BOSS.hp-2,4);
       }
-      c.textAlign='center';
-      T('👑 PENJAGA RELIK · FASE '+b.phase,bp.x,by-6,F(800,11),enraged?'#ff8a80':'#ffd166');
-      c.textAlign='left';
+      TC('👑 PENJAGA RELIK · FASE '+b.phase,bp.x,by-6,f81,enraged?'#ff8a80':'#ffd166');
     }
     for(const sh2 of s.bossShots||[]){
-      const sp=proj(s,sh2.x,sh2.y);
+      const sp=P(sh2.x,sh2.y);
       if(sh2.drone){
-        // The escort's shot, not a boss burst: a red tracer back to the
-        // firing drone, and a bolt head (not a round dot) on the nose.
+        // The escort's shot: a red tracer back to the drone, and a bolt head.
+
         const vl=Math.hypot(sh2.vx,sh2.vy)||1,ux=sh2.vx/vl,uy=sh2.vy/vl;
-        c.strokeStyle='rgba(255,107,107,.9)';c.lineWidth=3;
-        c.beginPath();c.moveTo(sp.x-ux*90,sp.y-uy*90);c.lineTo(sp.x,sp.y);c.stroke();
+        SL('rgba(255,107,107,.9)',3);
+        LN(sp.x-ux*90,sp.y-uy*90,sp.x,sp.y);
         c.save();c.translate(sp.x,sp.y);c.rotate(Math.atan2(uy,ux));
         c.fillStyle='#ffd7d7';
         c.beginPath();c.moveTo(12,0);c.lineTo(-8,-4.5);c.lineTo(-12,0);c.lineTo(-8,4.5);c.closePath();c.fill();
         c.restore();
         continue;
       }
-      c.fillStyle=G(sp.x,sp.y,1,12,[[0,'rgba(255, 220, 220, 0.95)'],[.4,'rgba(255, 107, 107, 0.6)'],[1,'rgba(255, 107, 107, 0)']]);
-      D(sp.x,sp.y,12);
+      GL(sp.x,sp.y,1,12,[[0,'rgba(255, 220, 220, 0.95)'],[.4,withA('#ff6b6b',.6)],[1,withA('#ff6b6b',0)]],12);
       c.fillStyle='#ff6b6b';
       D(sp.x,sp.y,4.5);
     }
     if(s.scanning>=0){
       const p=s.planets[s.scanning];
-      const pp=proj(s,p.x,p.y);
+      const pp=P(p.x,p.y);
       const ship0=s.ship;
-      const sp0=proj(s,ship0.x,ship0.y);
+      const sp0=P(ship0.x,ship0.y);
       c.save();
-      c.strokeStyle='rgba(87, 214, 255, 1)';
-      c.lineWidth=10;
+      SL(withA('#57d6ff',1),10);
       c.shadowColor='#57d6ff';
       c.shadowBlur=36;
       c.setLineDash([18,4]);
       c.lineDashOffset=-s.time*60;
-      c.beginPath();
-      c.moveTo(sp0.x,sp0.y);
-      c.lineTo(pp.x,pp.y);
-      c.stroke();
+      LN(sp0.x,sp0.y,pp.x,pp.y);
       c.restore();
     }
     if(s.waypoint){
-      const w=proj(s,s.waypoint.x,s.waypoint.y);
-      c.strokeStyle=PALETTE.accent;
-      c.lineWidth=1.5;
+      const w=P(s.waypoint.x,s.waypoint.y);
+      SL(PALETTE.accent,1.5);
       c.setLineDash([5,4]);
       K(w.x,w.y,12+2*Math.sin(s.time*4));
       c.setLineDash([]);
@@ -770,29 +666,25 @@ export function createRenderer(canvas){
       c.stroke();
     }
     for(const t of s.trail||[]){
-      const tp=proj(s,t.x,t.y);
+      const tp=P(t.x,t.y);
       c.globalAlpha=Math.max(0,t.life/t.max)*.75;
       c.fillStyle='#ffb347';
       D(tp.x,tp.y,(1+3.5*(t.life/t.max))*(1+0.5*s.ship.craft.engine));
     }
     c.globalAlpha=1;
     const ship=s.ship;
-    const sp=proj(s,ship.x,ship.y);
+    const sp=P(ship.x,ship.y);
     const spd=Math.hypot(ship.vx,ship.vy);
     if(spd>240){
       const ux=ship.vx/spd;
       const uy=ship.vy/spd;
-      c.strokeStyle='rgba(180, 210, 255, 0.22)';
-      c.lineWidth=1.5;
+      SL('rgba(180, 210, 255, 0.22)',1.5);
       for(let i=0;i<4;i+=1){
         const px=(i*97+s.time*300)%260-40;
         const py=(i*61)%90-45;
         const bx=sp.x-ux*px-uy*py;
         const by=sp.y-uy*px+ux*py;
-        c.beginPath();
-        c.moveTo(bx,by);
-        c.lineTo(bx-ux*34,by-uy*34);
-        c.stroke();
+        LN(bx,by,bx-ux*34,by-uy*34);
       }
     }
     c.save();
@@ -802,8 +694,7 @@ export function createRenderer(canvas){
     const sc=s.shipScale||1;
     if(sc!==1)c.scale(sc,sc);
     if(ship.thrusting){
-      c.fillStyle=G(-14,0,1,26,[[0,'rgba(255, 179, 71, 0.5)'],[1,'rgba(255, 179, 71, 0)']]);
-      D(-14,0,26);
+      GL(-14,0,1,26,[[0,'rgba(255, 179, 71, 0.5)'],[1,'rgba(255, 179, 71, 0)']],26);
       const fl=12+6*Math.sin(s.time*30);
       c.fillStyle=L(-14,0,-14-fl,0,[[0,'#ffe08a'],[1,'rgba(255, 120, 40, 0)']]);
       c.beginPath();
@@ -823,8 +714,7 @@ export function createRenderer(canvas){
     c.fill();
     c.fillStyle='#57d6ff';
     D(5,0,5);
-    c.strokeStyle='rgba(87, 214, 255, 0.7)';
-    c.lineWidth=1.5;
+    SL(withA('#57d6ff',.7),1.5);
     c.beginPath();
     c.moveTo(-12,-13);
     c.lineTo(-17,-8);
@@ -847,9 +737,7 @@ export function createRenderer(canvas){
     const ex=Math.max(24,Math.min(SIDE_X-24,cx+Math.cos(ang)*430));
     const ey=Math.max(TOP_H+24,Math.min(VIEW.height-46,cy+Math.sin(ang)*190));
     const d=Math.max(0,Math.round(Math.hypot(s.ship.x-p.x,s.ship.y-p.y)-p.size));
-    c.save();
-    c.translate(ex,ey);
-    c.rotate(ang);
+    RT(ex,ey,ang,0,()=>{
     c.fillStyle=PALETTE.accent;
     c.beginPath();
     c.moveTo(12,0);
@@ -858,10 +746,8 @@ export function createRenderer(canvas){
     c.lineTo(-8,8);
     c.closePath();
     c.fill();
-    c.restore();
-    c.textAlign='center';
-    T(p.name.toUpperCase()+' · '+d,ex,ey+22,F(700,11),PALETTE.accent);
-    c.textAlign='left';
+    });
+    TC(p.name.toUpperCase()+' · '+d,ex,ey+22,f71,PALETTE.accent);
   }
 
   function paintHud(s){
@@ -880,15 +766,15 @@ export function createRenderer(canvas){
       hx+=w;
     }
     function val(text){
-      T(text,hx,26,F(700,14),PALETTE.text);
+      T(text,hx,26,f74,PALETTE.text);
     }
     cap('BAHAN BAKAR',118);
     meter(c,hx,15,84,9,ship.fuel/ship.fuelMax,ship.fuel<=25?PALETTE.red:PALETTE.accent);
-    T(''+Math.ceil(ship.fuel),hx+90,20,F(700,12),ship.fuel<=25?PALETTE.red:PALETTE.text);
+    T(''+Math.ceil(ship.fuel),hx+90,20,f72,ship.fuel<=25?PALETTE.red:PALETTE.text);
     hx+=128;
     cap('LAMBUNG',92);
     meter(c,hx,15,70,9,ship.hull/ship.hullMax,ship.hull<=30?PALETTE.red:PALETTE.green);
-    T(''+Math.max(0,Math.ceil(ship.hull)),hx+76,20,F(700,12),PALETTE.text);
+    T(''+Math.max(0,Math.ceil(ship.hull)),hx+76,20,f72,PALETTE.text);
     hx+=108;
     cap('BIJIH',64);
     val('⛏ '+ship.ore);
@@ -898,8 +784,7 @@ export function createRenderer(canvas){
       val('◈ '+ship.data);
       hx+=56;
     }
-    const found=s.planets.filter((p)=>p.discovered).length
-      +(s.planetsOther||[]).filter((p)=>p.discovered).length;
+    const found=foundCount(s);
     cap('PETA',52);
     val(found+'/10');
     hx+=56;
@@ -908,8 +793,8 @@ export function createRenderer(canvas){
     hx+=62;
     T('SKOR',hx,11,F(700,10),PALETTE.muted);
     const shown=s.over||s.won?s.score:Math.floor(s.ship.data*10+s.ship.ore*5);
-    T(''+shown,hx,26,F(700,14),PALETTE.gold);
-    T('M'+s.ship.craft.engine+'·L'+s.ship.craft.laser+'·H'+s.ship.craft.hull,hx+40,26,F(700,11),PALETTE.gold);
+    T(''+shown,hx,26,f74,PALETTE.gold);
+    T('M'+s.ship.craft.engine+'·L'+s.ship.craft.laser+'·H'+s.ship.craft.hull,hx+40,26,f71,PALETTE.gold);
     const owned=['tank','shield','laser','scanner'].filter((id)=>s.ship.upgrades[id]).length;
     hx+=98;
     T('UPG',hx,11,F(700,10),PALETTE.muted);
@@ -957,9 +842,8 @@ export function createRenderer(canvas){
     const qw=VIEW.width-SIDE_X-24;
     c.textAlign='left';
     c.textBaseline='alphabetic';
-    T(ui.daily?'✦ TANTANGAN HARIAN':'✦ MISI',qx,TOP_H+20,F(800,11),PALETTE.gold);
-    const found=s.planets.filter((p)=>p.discovered).length
-      +(s.planetsOther||[]).filter((p)=>p.discovered).length;
+    T(ui.daily?'✦ TANTANGAN HARIAN':'✦ MISI',qx,TOP_H+20,f81,PALETTE.gold);
+    const found=foundCount(s);
     const goal=s.won
       ?'Peta bintang lengkap!'
       :ui.daily
@@ -975,31 +859,31 @@ export function createRenderer(canvas){
       yy+=8;
       c.fillStyle='rgba(255, 200, 87, 0.16)';
       c.fillRect(qx,yy,qw,100);
-      T('⚙ BENGKEL SALVAGE — tekan 5/6/7',qx+8,yy+16,F(800,11),PALETTE.gold);
+      T('⚙ BENGKEL SALVAGE — tekan 5/6/7',qx+8,yy+16,f81,PALETTE.gold);
       let cy=yy+34;
       for(const t of CRAFT_TRACKS){
         const lvl=s.ship.craft[t.id]||0;
         const cost=lvl>=3?null:t.costs[lvl];
         const afford=cost!==null&&s.ship.ore>=cost;
-        T('['+t.key+'] '+t.name+' '+'●'.repeat(lvl)+'○'.repeat(3-lvl)+' — '+(cost===null?'MAKS ✓':cost+' bijih'),qx+8,cy,F('',11),cost===null?PALETTE.green:afford?PALETTE.text:PALETTE.muted);
+        T('['+t.key+'] '+t.name+' '+'●'.repeat(lvl)+'○'.repeat(3-lvl)+' — '+(cost===null?'MAKS ✓':cost+' bijih'),qx+8,cy,f01,cost===null?PALETTE.green:afford?PALETTE.text:PALETTE.muted);
         cy+=15;
       }
-      T('Bijih: '+s.ship.ore+' · U untuk menutup',qx+8,cy+2,F('',11),PALETTE.muted);
+      T('Bijih: '+s.ship.ore+' · U untuk menutup',qx+8,cy+2,f01,PALETTE.muted);
       yy+=110;
     }
     if(s.targetPlanet>=0&&!s.planets[s.targetPlanet].discovered){
       const p=s.planets[s.targetPlanet];
       const d=Math.max(0,Math.round(Math.hypot(s.ship.x-p.x,s.ship.y-p.y)-p.size));
-      T('◎ TARGET',qx,yy,F(800,11),PALETTE.accent);
+      T('◎ TARGET',qx,yy,f81,PALETTE.accent);
       yy+=16;
       T(p.name+' — '+p.resource,qx,yy,F(700,13),PALETTE.text);
       yy+=16;
-      T('Jarak '+d+' · dalam jangkauan: '+(d<SHIP.scanRange?'YA — tekan E':'mendekat…'),qx,yy,F('',11),PALETTE.muted);
+      T('Jarak '+d+' · dalam jangkauan: '+(d<SHIP.scanRange?'YA — tekan E':'mendekat…'),qx,yy,f01,PALETTE.muted);
       yy+=8;
     }
     if(s.scanning>=0){
       yy+=14;
-      T('MEMINDAI…',qx,yy,F(700,11),PALETTE.accent);
+      T('MEMINDAI…',qx,yy,f71,PALETTE.accent);
       yy+=8;
       meter(c,qx,yy,qw,8,s.planets[s.scanning].scanProgress,PALETTE.accent);
       yy+=14;
@@ -1008,11 +892,11 @@ export function createRenderer(canvas){
       const an=s.anomaly;
       const ad=Math.max(0,Math.round(Math.hypot(s.ship.x-an.x,s.ship.y-an.y)));
       yy+=12;
-      T('◈ ANOMALI',qx,yy,F(800,11),'#c084fc');
+      T('◈ ANOMALI',qx,yy,f81,'#c084fc');
       yy+=16;
-      T(an.name+' — jarak '+ad,qx,yy,F(700,12),PALETTE.text);
+      T(an.name+' — jarak '+ad,qx,yy,f72,PALETTE.text);
       yy+=15;
-      c.font=F('',11);
+      c.font=f01;
       c.fillStyle=PALETTE.muted;
       const hintLines=flow(an.hint,qx,yy,qw,13,2);
       yy+=hintLines*13;
@@ -1025,9 +909,9 @@ export function createRenderer(canvas){
     }
     if(s.chainActive&&s.anomaly&&s.anomaly.chain){
       yy+=12;
-      T('⛓ RANTAI '+(s.anomaly.chainStep+1)+'/3',qx,yy,F(800,11),'#ffd97a');
+      T('⛓ RANTAI '+(s.anomaly.chainStep+1)+'/3',qx,yy,f81,'#ffd97a');
       yy+=15;
-      c.font=F('',11);
+      c.font=f01;
       c.fillStyle=PALETTE.text;
       const cl=flow('Langkah '+(s.anomaly.chainStep+1)+' dari 3 — selesaikan untuk bonus akhir.',qx,yy,qw,13,2);
       yy+=cl*13;
@@ -1035,9 +919,9 @@ export function createRenderer(canvas){
     }
     if(s.system==='seruni'&&s.planets.every((p)=>p.discovered)&&!s.won){
       yy+=12;
-      T('✦ GERBANG WARP',qx,yy,F(800,11),'#57d6ff');
+      T('✦ GERBANG WARP',qx,yy,f81,'#57d6ff');
       yy+=15;
-      c.font=F('',11);
+      c.font=f01;
       c.fillStyle=PALETTE.text;
       const gl=flow('Seruni lengkap! Terbang ke gerbang di timur laut untuk ke Sistem Kala.',qx,yy,qw,13,2);
       yy+=gl*13;
@@ -1045,7 +929,7 @@ export function createRenderer(canvas){
     }
     if(s.docked&&!s.won&&!s.over){
       yy+=12;
-      T('⚙ BENGKEL STASIUN — tekan 1-4',qx,yy,F(800,11),PALETTE.gold);
+      T('⚙ BENGKEL STASIUN — tekan 1-4',qx,yy,f81,PALETTE.gold);
       yy+=6;
       c.fillStyle=PALETTE.panelEdge;
       c.fillRect(qx,yy,qw,1);
@@ -1053,21 +937,21 @@ export function createRenderer(canvas){
       for(const u of UPGRADES){
         const owned=s.ship.upgrades[u.id];
         const afford=s.ship.ore>=u.cost;
-        T('['+u.key+'] '+u.name+' — '+(owned?'✓ TERPASANG':u.cost+' bijih'),qx,yy,F('',11),owned?PALETTE.green:afford?PALETTE.text:PALETTE.muted);
+        T('['+u.key+'] '+u.name+' — '+(owned?'✓ TERPASANG':u.cost+' bijih'),qx,yy,f01,owned?PALETTE.green:afford?PALETTE.text:PALETTE.muted);
         yy+=15;
       }
       yy+=2;
     }
     if(!s.logCollapsed){
       yy+=12;
-      T('▤ LOG PENEMUAN',qx,yy,F(800,11),PALETTE.gold);
+      T('▤ LOG PENEMUAN',qx,yy,f81,PALETTE.gold);
       yy+=6;
       c.fillStyle=PALETTE.panelEdge;
       c.fillRect(qx,yy,qw,1);
       yy+=16;
       const entries=s.log.slice(-6);
       for(const e of entries){
-        T(clock(e.t),qx,yy,F('',11),PALETTE.muted);
+        T(clock(e.t),qx,yy,f01,PALETTE.muted);
         c.fillStyle=PALETTE.log;
         const lines=flow(e.text,qx+34,yy,qw-34,13,2);
         yy+=4+lines*13;
@@ -1076,7 +960,7 @@ export function createRenderer(canvas){
     }
     if(!s.mapCollapsed){
       const my=VIEW.height-158;
-      T('⌖ PETA SISTEM',qx,my,F(800,11),PALETTE.gold);
+      T('⌖ PETA SISTEM',qx,my,f81,PALETTE.gold);
       const mw=qw;
       const mh=118;
       const mx=qx;
@@ -1106,17 +990,15 @@ export function createRenderer(canvas){
       }
       if(s.anomaly){
         c.fillStyle='#c084fc';
-        c.save();
-        c.translate(mx+s.anomaly.x*sx,myy+s.anomaly.y*sy);
-        c.rotate(Math.PI/4);
+        RT(mx+s.anomaly.x*sx,myy+s.anomaly.y*sy,Math.PI/4,0,()=>{
         c.fillRect(-3,-3,6,6);
-        c.restore();
+        });
       }
       c.fillStyle='#ffffff';
       D(mx+s.ship.x*sx,myy+s.ship.y*sy,3.5);
       c.strokeStyle='rgba(255,255,255,0.8)';
       K(mx+s.ship.x*sx,myy+s.ship.y*sy,6);
-      c.strokeStyle='rgba(87, 214, 255, 0.5)';
+      c.strokeStyle=withA('#57d6ff',.5);
       c.strokeRect(mx+s.camera.x*sx,myy+s.camera.y*sy,SIDE_X*sx,VIEW.height*sy);
     }
   }
@@ -1127,13 +1009,11 @@ export function createRenderer(canvas){
       c.fillRect(0,VIEW.height-22,SIDE_X,22);
       c.textAlign='left';
       c.textBaseline='middle';
-      T('WASD / Panah — terbang   ·   Klik — autopilot ke titik   ·   E — pindai planet   ·   Spasi / tahan klik — laser tambang   ·   1–4 — bengkel stasiun   ·   U — Bengkel Salvage   ·   P — jeda   ·   M — suara',12,VIEW.height-11,F('',11),PALETTE.muted);
+      T('WASD / Panah — terbang   ·   Klik — autopilot ke titik   ·   E — pindai planet   ·   Spasi / tahan klik — laser tambang   ·   1–4 — bengkel stasiun   ·   U — Bengkel Salvage   ·   P — jeda   ·   M — suara',12,VIEW.height-11,f01,PALETTE.muted);
       c.textBaseline='alphabetic';
     }
     if(s.ship.fuel<=25&&!s.over&&!s.won){
-      c.textAlign='center';
-      T('⚠ BAHAN BAKAR MENIPIS — MERAPAT KE STASIUN SURYA',490,TOP_H+22,F(700,12),PALETTE.red);
-      c.textAlign='left';
+      TC('⚠ BAHAN BAKAR MENIPIS — MERAPAT KE STASIUN SURYA',490,TOP_H+22,f72,PALETTE.red);
     }
   }
 
@@ -1148,8 +1028,7 @@ export function createRenderer(canvas){
     c.fillStyle=PALETTE.panel;
     rbox(c,bx,by,bw,bh,12);
     c.fill();
-    c.strokeStyle=PALETTE.gold;
-    c.lineWidth=2;
+    SL(PALETTE.gold,2);
     c.stroke();
     c.textAlign='center';
     T('✦ PANDUAN AWAL — SS LONTARA',VIEW.width/2,by+40,F(800,22),PALETTE.gold);
@@ -1196,8 +1075,7 @@ export function createRenderer(canvas){
     c.fillStyle=PALETTE.panel;
     rbox(c,bx,by,bw,bh,12);
     c.fill();
-    c.strokeStyle=PALETTE.gold;
-    c.lineWidth=2;
+    SL(PALETTE.gold,2);
     c.stroke();
     c.textAlign='center';
     T('📖 CODEX — CATATAN PENJELAJAH',VIEW.width/2,by+36,F(800,22),PALETTE.gold);
@@ -1214,13 +1092,11 @@ export function createRenderer(canvas){
       const y=by+82+row*46;
       const isOpen=s.codex&&s.codex[entry.id];
       T(isOpen?entry.title:'??? — belum ditemukan',x,y,F(800,12),isOpen?PALETTE.gold:PALETTE.muted);
-      c.font=F('',11);
+      c.font=f01;
       c.fillStyle=isOpen?PALETTE.log:'rgba(147, 163, 196, 0.6)';
       flow(isOpen?entry.text:'Teruslah menjelajah — entri ini menanti ditemukan.',x,y+15,colW,13,2);
     });
-    c.textAlign='center';
-    T('— K / ESC / KLIK UNTUK MENUTUP —',VIEW.width/2,by+bh-16,F(800,14),PALETTE.accent);
-    c.textAlign='left';
+    TC('— K / ESC / KLIK UNTUK MENUTUP —',VIEW.width/2,by+bh-16,F(800,14),PALETTE.accent);
   }
 
   function paint(screen,s,best,ui){
@@ -1242,35 +1118,34 @@ export function createRenderer(canvas){
       T('Petakan kesepuluh dunia Seruni dan Kala — sebelum bahan bakarmu habis.',VIEW.width/2,200,F(600,16),PALETTE.gold);
       T('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang',880,246,F('',14),PALETTE.text);
       T('Tambang asteroid untuk bijih, lalu tempa di Bengkel Salvage [U]. Merapat ke Stasiun Surya untuk mengisi bahan bakar.',880,268,F('',13),PALETTE.muted);
-      T('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!',880,292,F(700,14),PALETTE.gold);
+      T('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!',880,292,f74,PALETTE.gold);
       const diffId=ui.difficulty||'normal';
       const diffLabel='KESULITAN: ';
       const diffW=c.measureText(diffLabel).width;
       let dx=VIEW.width/2-90;
-      T(diffLabel,dx,322,F(700,14),PALETTE.muted);
+      T(diffLabel,dx,322,f74,PALETTE.muted);
       dx+=diffW+6;
       DIFFICULTY_ORDER.forEach((id,i)=>{
         const label='['+(i+1)+'] '+(id==='easy'?'MUDAH':id==='hard'?'SULIT':'NORMAL');
         const w=c.measureText(label).width;
-        T(label,dx,322,F(700,14),id===diffId?PALETTE.gold:PALETTE.muted);
+        T(label,dx,322,f74,id===diffId?PALETTE.gold:PALETTE.muted);
         dx+=w+24;
       });
       const srLabel='[R] SPEEDRUN: '+(ui.speedrun?'ON':'OFF');
-      T(srLabel,dx+8,322,F(700,14),ui.speedrun?PALETTE.gold:PALETTE.muted);
+      T(srLabel,dx+8,322,f74,ui.speedrun?PALETTE.gold:PALETTE.muted);
       const save=ui.save||null;
       const launchY=save?404:372;
       if(save){
-        c.fillStyle='rgba(87, 214, 255, 0.12)';
+        c.fillStyle=withA('#57d6ff',.12);
         rbox(c,TITLE_CONTINUE.x,TITLE_CONTINUE.y,TITLE_CONTINUE.w,TITLE_CONTINUE.h,8);
         c.fill();
-        c.strokeStyle=PALETTE.accent;
-        c.lineWidth=1.5;
+        SL(PALETTE.accent,1.5);
         c.stroke();
         const found=(save.seruni||[]).filter(Boolean).length+(save.kala||[]).filter(Boolean).length;
-        T('▶ LANJUTKAN [C] — '+found+'/10 dunia · Sistem '+(save.system==='kala'?'KALA':'SERUNI'),VIEW.width/2,TITLE_CONTINUE.y+22,F(700,14),PALETTE.accent);
+        T('▶ LANJUTKAN [C] — '+found+'/10 dunia · Sistem '+(save.system==='kala'?'KALA':'SERUNI'),VIEW.width/2,TITLE_CONTINUE.y+22,f74,PALETTE.accent);
       }
       T('— TEKAN SPASI / KLIK UNTUK MELUNCUR —',VIEW.width/2,launchY,F(800,18),PALETTE.accent);
-      if(best>0) T('Skor terbaik: '+best,VIEW.width/2,launchY+28,F(700,14),PALETTE.gold);
+      if(best>0) T('Skor terbaik: '+best,VIEW.width/2,launchY+28,f74,PALETTE.gold);
       if(ui.today){
         const bestTxt=ui.todayBest>0?'terbaik '+ui.todayBest:'belum ada skor hari ini';
         const streakTxt=ui.todayStreak>0?' · streak '+ui.todayStreak+' hari':'';
@@ -1297,8 +1172,7 @@ export function createRenderer(canvas){
             :s.cause==='boss'
               ?'Kapal dihancurkan oleh Penjaga Relik.'
               :'Lambung hancur — kapal karam di sabuk asteroid.';
-      const charted=s.planets.filter((p)=>p.discovered).length
-        +(s.planetsOther||[]).filter((p)=>p.discovered).length;
+      const charted=foundCount(s);
       const overLines=[cause,'Dunia terpetakan: '+charted+'/10   ·   Skor: '+s.score+'   ·   Terbaik: '+best];
       if(ui.daily) overLines.push('Tantangan harian: '+charted+'/'+ui.daily.planets+' dunia · '+s.ship.ore+'/'+ui.daily.ore+' bijih — target belum tercapai.');
       overLines.push('Tekan Spasi / klik untuk mencoba lagi.');
@@ -1326,7 +1200,7 @@ export function createRenderer(canvas){
     }
     if(s.warpFlash>0){
       const a=Math.min(.45,s.warpFlash*.6);
-      c.fillStyle=G(VIEW.width/2,VIEW.height/2,40,760,[[0,'rgba(255, 255, 255, '+a+')'],[.5,'rgba(87, 214, 255, '+(a*.6)+')'],[1,'rgba(87, 214, 255, 0)']]);
+      c.fillStyle=G(VIEW.width/2,VIEW.height/2,40,760,[[0,'rgba(255, 255, 255, '+a+')'],[.5,withA('#57d6ff',a*.6)],[1,withA('#57d6ff',0)]]);
       c.fillRect(0,0,VIEW.width,VIEW.height);
     }
     c.textAlign='left';
