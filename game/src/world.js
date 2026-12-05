@@ -64,7 +64,7 @@ function textureFor(kind, seed) {
   if (kind === 'gas' || kind === 'dust') {
     const bands = [];
     for (let i = 0; i < (kind === 'gas' ? 5 : 4); i += 1) bands.push([R(-0.8, 0.8), R(0.1, 0.24), R(0.14, 0.34), rnd() < 0.5 ? 0 : 1]);
-    if (kind === 'gas') return { bands, storm: [R(-0.4, 0.4), R(-0.3, 0.4), R(0.22, 0.34), R(0.12, 0.2)] };
+    if (kind === 'gas') return { bands, storm: [R(-0.4, 0.4), R(-0.3, 0.4), R(0.30, 0.44), R(0.17, 0.3)] };
     return { bands, dark: dots(2, 0.18, 0.3) };
   }
   if (kind === 'ocean') return { vortex: [R(-0.25, 0.25), R(-0.25, 0.25), R(0, Math.PI * 2)], dots: dots(6, 0.04, 0.09) };
