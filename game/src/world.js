@@ -110,6 +110,7 @@ export function createWorld(random, opts = {}) {
     state.system = 'seruni';
     state.systemName = 'SERUNI';
     state.sunColor = '#ffc857';
+    state.sunTex = textureFor('gas', 0x5a11); // seeded bands on the sun
     state.gate = { ...GATE };
     state.warpFlash = 0; // seconds left of the warp transition flash
     state.trail = []; // engine-trail points behind the ship
@@ -203,12 +204,12 @@ export function createWorld(random, opts = {}) {
     }
     // A far layer of big, soft stars that barely moves — depth behind the field.
     state.starsFar = [];
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < 80; i += 1) {
       state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 2, 3.5), tw: range(random, 0, Math.PI * 2) });
     }
     // Drifting dust: soft motes on the slowest parallax layer, depth behind the stars.
     state.dust = [];
-    for (let i = 0; i < 70; i += 1) {
+    for (let i = 0; i < 140; i += 1) {
       state.dust.push({
         x: random() * WORLD.width, y: random() * WORLD.height,
         size: range(random, 2, 4.5), a: range(random, 0.08, 0.2),
@@ -218,7 +219,7 @@ export function createWorld(random, opts = {}) {
     // The belt's dense rock field: small varied stones along the band, scenery only.
     // They never collide and never move — the band is a place, not a hazard.
     state.beltRocks = [];
-    for (let i = 0; i < 320; i += 1) {
+    for (let i = 0; i < 480; i += 1) {
       const a = range(random, 0, Math.PI * 2);
       const r = range(random, 800, 1260);
       state.beltRocks.push({
