@@ -237,6 +237,8 @@ export function stageShot(name, world) {
       st.logCollapsed = true; // fold the log in the boss frame: workshop + mission breathe
       st.mapCollapsed = true; // fold the map in the boss frame too
       st.hintCollapsed = true; // fold the bottom hint bar in the boss frame: the controls already live on 1-start
+      st.shipScale = 1.5; // stage the ship ~1.5x in the boss frame: the frame reads as a duel, not a diamond above empty space (render-only, hitbox untouched)
+      st.dataCollapsed = true; // fold the DATA field in the boss frame: the boss frame's story is HP/fuel/ore/score
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };

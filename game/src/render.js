@@ -897,6 +897,11 @@ export function createRenderer(canvas){
     c.translate(sp.x,sp.y);
     if(ship.invulnerable>0&&Math.floor(s.time*12)%2===0) c.globalAlpha=.35;
     c.rotate(ship.angle);
+    // The boss frame stages the ship ~1.5x: the duel reads, not a diamond
+    // floating above empty space. Render-only — hitbox, movement and the
+    // laser origin are untouched (s.shipScale is set by 2-play staging).
+    const sc=s.shipScale||1;
+    if(sc!==1)c.scale(sc,sc);
     if(ship.thrusting){
       const eg=c.createRadialGradient(-14,0,1,-14,0,26);
       eg.addColorStop(0,'rgba(255, 179, 71, 0.5)');
@@ -1018,10 +1023,13 @@ export function createRenderer(canvas){
     cap('BIJIH',64);
     val('⛏ '+ship.ore);
     hx+=64;
-    // Data count.
-    cap('DATA',56);
-    val('◈ '+ship.data);
-    hx+=56;
+    // Data count — folded in the boss frame (s.dataCollapsed): the boss
+    // frame's story is HP/fuel/ore/score, DATA adds nothing there.
+    if(!s.dataCollapsed){
+      cap('DATA',56);
+      val('◈ '+ship.data);
+      hx+=56;
+    }
     // Chart progress across both systems.
     const found=s.planets.filter((p)=>p.discovered).length
       +(s.planetsOther||[]).filter((p)=>p.discovered).length;
