@@ -1464,7 +1464,7 @@ export function createRenderer(canvas){
       c.fillStyle=PALETTE.muted;
       const diffLabel='KESULITAN: ';
       const diffW=c.measureText(diffLabel).width;
-      let dx=VIEW.width/2-190;
+      let dx=VIEW.width/2-120;
       c.fillText(diffLabel,dx,322);
       dx+=diffW+6;
       DIFFICULTY_ORDER.forEach((id,i)=>{

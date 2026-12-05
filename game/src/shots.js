@@ -1,8 +1,5 @@
-// The screenshot scenes behind ?shot=start|play|survey|end. Each one plays the real rules
-// forward from a fresh world for a fixed number of steps, steered by a simple autopilot
-// (fly to the nearest uncharted world, scan it, refuel at the station when low, shoot a
-// nearby ore asteroid when one is close), so the frame is what a real game looks like and
-// the same seed always gives the same frame.
+// Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
+// from a fresh world, so the frame is what a real game looks like, same seed, same frame.
 import { COMET, SHIP, STEP, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
@@ -190,6 +187,10 @@ export function stageShot(name, world) {
     // One ore mote in frame, ahead-right of the ship, so the bigger mote reads here too.
     if (!world.state.over && !world.state.won) {
       const ship = world.state.ship;
+      // Shift ship + scanned world right, so the beam fills the frame's middle.
+      ship.x += 300;
+      const p = world.state.planets[world.state.scanning];
+      if (p) p.x += 300;
       world.state.pickups.push({ x: ship.x + 380, y: ship.y + 40, vx: 0, vy: 0, value: 2, kind: 'ore' });
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
