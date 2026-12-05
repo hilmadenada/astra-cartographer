@@ -164,6 +164,17 @@ export function createRenderer(canvas){
     g.addColorStop(1,PALETTE.space);
     c.fillStyle=g;
     c.fillRect(0,0,VIEW.width,VIEW.height);
+    // Drifting dust: soft motes sliding slowly against the camera — depth in the void.
+    for(const d of s.dust||[]){
+      const x=wrap(d.x-cam.x*.1+s.time*d.drift,VIEW.width);
+      const y=wrap(d.y-cam.y*.1,VIEW.height);
+      c.globalAlpha=d.a*(.7+.3*Math.sin(s.time*.6+d.tw));
+      c.fillStyle='#aebfe8';
+      c.beginPath();
+      c.arc(x,y,d.size,0,TAU);
+      c.fill();
+    }
+    c.globalAlpha=1;
     // A far layer of big soft stars, barely moving with the camera.
     for(const st of s.starsFar||[]){
       const x=wrap(st.x-cam.x*.06,VIEW.width);
@@ -246,6 +257,17 @@ export function createRenderer(canvas){
     c.beginPath();
     c.arc(bc.x,bc.y,1030,0,TAU);
     c.stroke();
+    // The belt's dense rock field: small varied stones along the band, scenery only.
+    for(const r of s.beltRocks||[]){
+      const pos=proj(s,r.x,r.y);
+      if(pos.x<-12||pos.x>VIEW.width+12||pos.y<-12||pos.y>VIEW.height+12) continue;
+      c.fillStyle=r.shade>.7?'rgba(205, 214, 238, 0.8)':r.shade>.35?'rgba(140, 152, 178, 0.85)':'rgba(94, 104, 126, 0.9)';
+      c.save();
+      c.translate(pos.x,pos.y);
+      c.rotate(r.rot);
+      c.fillRect(-r.size/2,-r.size/2,r.size,r.size*.72);
+      c.restore();
+    }
     // Orbit rings.
     c.strokeStyle='rgba(140, 170, 220, 0.13)';
     c.lineWidth=1;
@@ -341,21 +363,24 @@ export function createRenderer(canvas){
     for(const p of s.planets){
       const pos=proj(s,p.x,p.y);
       if(pos.x<-120||pos.x>VIEW.width+120||pos.y<-120||pos.y>VIEW.height+120) continue;
-      if(p.name==='Mahesa'){
+      // Rings on the ringed worlds, in each world's own colour: the gas giants
+      // Mahesa and Vayu, dusty Bima, spore-ringed Laras, and golden Tara of the Kala ring.
+      if(p.name==='Mahesa'||p.name==='Bima'||p.name==='Tara'||p.name==='Vayu'||p.name==='Laras'){
         c.save();
         c.translate(pos.x,pos.y);
         c.rotate(-.35);
-        c.strokeStyle='rgba(216, 162, 74, 0.55)';
+        c.strokeStyle=withA(p.color,.55);
         c.lineWidth=5;
         c.beginPath();
         c.ellipse(0,0,p.size*1.55,p.size*.4,0,0,TAU);
         c.stroke();
         c.restore();
       }
-      // Atmosphere halo tinted in the world's own colour.
+      // Atmosphere halo tinted in the world's own colour — stronger on ice and ocean worlds.
+      const haloA=p.kind==='ice'||p.kind==='ocean'?.18:.10;
       const halo=c.createRadialGradient(pos.x,pos.y,p.size*.9,pos.x,pos.y,p.size*1.45);
       halo.addColorStop(0,'rgba(255,255,255,0)');
-      halo.addColorStop(.75,withA(p.color,.10));
+      halo.addColorStop(.75,withA(p.color,haloA));
       halo.addColorStop(1,'rgba(255,255,255,0)');
       c.fillStyle=halo;
       c.beginPath();
