@@ -223,7 +223,7 @@ export function stageShot(name, world) {
       // lower one fires: its path is clear of the boss, the laser and the vortex.)
       const e1 = st.bossDrones[1];
       const ex = ship.x - e1.x, ey = ship.y - e1.y, ed = Math.hypot(ex, ey) || 1;
-      st.bossShots.push({ x: e1.x + ex / ed * 90, y: e1.y + ey / ed * 90, vx: ex / ed * BOSS.burstSpeed, vy: ey / ed * BOSS.burstSpeed, life: 6 });
+      st.bossShots.push({ x: e1.x + ex / ed * 90, y: e1.y + ey / ed * 90, vx: ex / ed * BOSS.burstSpeed, vy: ey / ed * BOSS.burstSpeed, life: 6, drone: true });
       // Ore spilled from a wrecked escort, lying by the upper drone.
       const e0 = st.bossDrones[0];
       for (let k = 0; k < 2; k += 1) st.pickups.push({ x: e0.x + 44 + k * 17, y: e0.y + 12 + k * 16, vx: 0, vy: 0, value: 4, kind: 'ore' });

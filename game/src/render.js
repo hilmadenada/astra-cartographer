@@ -625,6 +625,18 @@ export function createRenderer(canvas){
     }
     for(const sh2 of s.bossShots||[]){
       const sp=proj(s,sh2.x,sh2.y);
+      if(sh2.drone){
+        // The escort's shot, not a boss burst: a red tracer back to the
+        // firing drone, and a bolt head (not a round dot) on the nose.
+        const vl=Math.hypot(sh2.vx,sh2.vy)||1,ux=sh2.vx/vl,uy=sh2.vy/vl;
+        c.strokeStyle='rgba(255,107,107,.9)';c.lineWidth=3;
+        c.beginPath();c.moveTo(sp.x-ux*90,sp.y-uy*90);c.lineTo(sp.x,sp.y);c.stroke();
+        c.save();c.translate(sp.x,sp.y);c.rotate(Math.atan2(uy,ux));
+        c.fillStyle='#ffd7d7';
+        c.beginPath();c.moveTo(12,0);c.lineTo(-8,-4.5);c.lineTo(-12,0);c.lineTo(-8,4.5);c.closePath();c.fill();
+        c.restore();
+        continue;
+      }
       c.fillStyle=G(sp.x,sp.y,1,12,[[0,'rgba(255, 220, 220, 0.95)'],[.4,'rgba(255, 107, 107, 0.6)'],[1,'rgba(255, 107, 107, 0)']]);
       D(sp.x,sp.y,12);
       c.fillStyle='#ff6b6b';
