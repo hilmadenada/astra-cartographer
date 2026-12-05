@@ -303,11 +303,11 @@ export function stageShot(name, world) {
       world.state.vortex.x = ship.x + 360;
       world.state.vortex.y = ship.y + 60;
       world.state.vortex.sling = true; // the slingshot reads in the survey frame too
-      // The warp gate the ship flew through to reach Kala: pose it above
-      // the ship, clear of the beam, the vortex, the ore mote and the
-      // header, so the survey frame shows the crossing, not just the label.
-      world.state.gate.x = ship.x + 220;
-      world.state.gate.y = ship.y - 120;
+      // The warp gate, posed so its ring edge passes through the ship:
+      // the ship reads as passing through it, not floating beside it.
+      // Clear of the beam, the vortex, the ore mote and the header.
+      world.state.gate.x = ship.x + 33;
+      world.state.gate.y = ship.y - 33;
       world.state.pickups.push({ x: ship.x + 380, y: ship.y - 140, vx: 0, vy: 0, value: 2, kind: 'ore' });
       // A small asteroid cluster in the frame's empty left third, so the survey
       // shot has rock to look at besides nebula wash (screen x 67–247).
