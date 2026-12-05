@@ -539,7 +539,7 @@ export function createRenderer(canvas){
         c.save();
         c.translate(pos.x,pos.y+bob);
         c.rotate(Math.PI/4);
-        c.fillRect(-4,-4,8,8);
+        c.fillRect(-5,-5,10,10);
         c.restore();
       }else{
         c.fillStyle='#57d6ff';
@@ -1337,7 +1337,7 @@ export function createRenderer(canvas){
   }
 
   function veil(title,lines,accent){
-    c.fillStyle='rgba(3, 5, 14, 0.30)';
+    c.fillStyle='rgba(3,5,14,.3)';
     c.fillRect(0,0,VIEW.width,VIEW.height);
     c.textAlign='center';
     c.fillStyle=accent;
