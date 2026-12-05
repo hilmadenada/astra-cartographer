@@ -317,6 +317,25 @@ export function createRenderer(canvas){
     }
     c.fillStyle='#dffaff';
     D(g.x,g.y,6);
+    // A warp trail from the core to the ship: the crossing reads as motion,
+    // not a ship parked at the ring edge. Only while the ship is close — the
+    // streak stops short of the ship, so it never covers it or the beam.
+    const tsp=proj(s,s.ship.x,s.ship.y);
+    const tdx=tsp.x-g.x, tdy=tsp.y-g.y, tdl=Math.hypot(tdx,tdy);
+    if(tdl>14&&tdl<160){
+      const tux=tdx/tdl, tuy=tdy/tdl;
+      c.strokeStyle=L(g.x+tux*8,g.y+tuy*8,tsp.x-tux*14,tsp.y-tuy*14,[[0,'rgba(223, 250, 255, 0.95)'],[1,'rgba(87, 214, 255, 0)']]);
+      c.lineWidth=4;
+      c.beginPath();
+      c.moveTo(g.x+tux*8,g.y+tuy*8);
+      c.lineTo(tsp.x-tux*14,tsp.y-tuy*14);
+      c.stroke();
+      for(let i=0;i<3;i+=1){
+        const f=.3+i*.22;
+        c.fillStyle='rgba(223, 250, 255,'+(0.9-f*0.7).toFixed(2)+')';
+        D(g.x+tdx*f,g.y+tdy*f,3.5-f*1.5);
+      }
+    }
     c.textAlign='center';
     T(s.system==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',g.x,g.y-56,F(700,11),'#9fd8ef');
     c.textAlign='left';
