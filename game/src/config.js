@@ -38,8 +38,8 @@ export const INVULNERABLE = 1.2; // seconds after a hit
 
 export const ASTEROID = {
   count: 42,
-  minRadius: 10,
-  maxRadius: 30,
+  minRadius: 12,
+  maxRadius: 36,
   speed: 26,
   oreChance: 0.55, // chance an asteroid drops ore when broken
   oreValue: 6, // ore units per pickup
