@@ -1,11 +1,10 @@
 // Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
 // from a fresh world, so the frame is what a real game looks like, same seed, same frame.
-import { COMET, SHIP, STEP, UPGRADES } from './config.js';
+import { BOSS, SHIP, STEP, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
 const START_SECONDS = 6;
-const PLAY_SECONDS = 110;
 const SURVEY_SECONDS = 260;
 const END_LIMIT_SECONDS = 600;
 const SAMPLE = STEP;
@@ -138,32 +137,90 @@ export function stageShot(name, world) {
     return { screen: SCREEN_TITLE, best: 0 };
   }
   if (name === 'play') {
-    // Play until two worlds are charted and the ship is closing on the next one, so the
-    // frame shows a planet worth reaching, a live log and real resource figures.
-    for (let i = 0; i < PLAY_SECONDS / SAMPLE; i += 1) {
+    // Fly the real run to Kala and wake the Relic Guardian, then pose the
+    // boss fight: the first new subject since the salvage panel. The
+    // autopilot already flies the whole route and fights from a ~300 px
+    // standoff, so the run, score, log and upgrades in the frame are real;
+    // only the fight geometry is posed, like the comet and survey staging.
+    for (let i = 0; i < END_LIMIT_SECONDS / SAMPLE; i += 1) {
       const events = world.step(SAMPLE, autopilot(world), false);
       if (events & (EVENT_OVER | EVENT_WIN)) break;
-      if (world.discovered() >= 2) {
-        const next = nearestUndiscovered(world.state);
-        if (next >= 0) {
-          const p = world.state.planets[next];
-          const d = Math.hypot(world.state.ship.x - p.x, world.state.ship.y - p.y);
-          if (d < 700) break;
-        }
-      }
+      if (world.state.system === 'kala' && world.state.boss) break;
     }
-    // Stage the golden comet in frame, ahead of the ship, so the action shot shows it.
-    if (!world.state.over && !world.state.won) {
-      const ship = world.state.ship;
-      world.state.comet = { x: ship.x + 300, y: ship.y - 80, vx: -COMET.speed, vy: 40 };
-      world.log('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
-      const dr = world.state.drones[0];
-      if (dr) { dr.x = ship.x + 260; dr.y = ship.y - 100; }
-      // The salvage-craft panel, open with one forged engine level and ore
-      // enough for the next, so the action shot shows the new mechanic.
+    if (!world.state.over && !world.state.won && world.state.system === 'kala') {
+      const st = world.state;
+      const ship = st.ship;
+      const tara = st.planets[2];
+      // The boss guards Tara: if the run ended before it woke (it should
+      // not — the autopilot cannot win without fighting it), wake it here
+      // so the frame is never empty.
+      if (!st.boss) {
+        st.boss = {
+          x: tara.x + BOSS.orbit, y: tara.y, angle: 0,
+          hp: BOSS.hp, phase: 1, mode: 'orbit', timer: 1.5,
+          telegraph: 0, aimX: 0, aimY: 0, vulnerable: false,
+        };
+        st.bossDefeated = false;
+        st.bossShots = [];
+      }
+      const b = st.boss;
+      // Pose the fight: boss right-of-centre in frame (screen ~790, ~120),
+      // Tara's golden ring just left of it, ship at a 300 px standoff below
+      // the boss line so the laser clears Tara's disc.
+      b.x = tara.x + BOSS.orbit;
+      b.y = tara.y;
+      b.angle = 0;
+      b.hp = 7; // two hits in: the HP bar shows the fight underway
+      b.phase = 1;
+      // Telegraph: core exposed, dashed aim line locked on the ship.
+      b.mode = 'telegraph';
+      b.telegraph = BOSS.aimTelegraph;
+      b.vulnerable = true;
+      ship.x = b.x - 300;
+      ship.y = b.y + 120;
+      ship.vx = 0;
+      ship.vy = 0;
+      ship.angle = Math.atan2(b.y - ship.y, b.x - ship.x);
+      b.aimX = ship.x;
+      b.aimY = ship.y;
+      // Camera on the ship, as the play loop keeps it.
+      st.camera.x = ship.x - 490;
+      st.camera.y = ship.y - 240;
+      st.shake = 0;
+      // The ship's laser, mid-flight to the boss (two segments: rapid fire).
+      // Laser speed/range are world.js constants (900 px/s, 520 px).
+      const dx = b.x - ship.x;
+      const dy = b.y - ship.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const ux = dx / d;
+      const uy = dy / d;
+      st.lasers = [
+        { x: ship.x + ux * 180, y: ship.y + uy * 180, vx: ux * 900, vy: uy * 900, life: 0.25 },
+        { x: ship.x + ux * 90, y: ship.y + uy * 90, vx: ux * 900, vy: uy * 900, life: 0.25 },
+      ];
+      // A spent radial burst, still arcing toward the ship.
+      const base = Math.atan2(ship.y - b.y, ship.x - b.x);
+      st.bossShots = [-0.35, 0, 0.35].map((off) => ({
+        x: b.x + Math.cos(base + off) * 110,
+        y: b.y + Math.sin(base + off) * 110,
+        vx: Math.cos(base + off) * BOSS.burstSpeed,
+        vy: Math.sin(base + off) * BOSS.burstSpeed,
+        life: 6,
+      }));
+      // Gold sparks where the laser bites the boss.
+      for (let k = 0; k < 8; k += 1) {
+        const a = (k / 8) * Math.PI * 2;
+        st.particles.push({
+          x: b.x - 30 + Math.cos(a) * 6, y: b.y + Math.sin(a) * 6,
+          vx: Math.cos(a) * 120, vy: Math.sin(a) * 120,
+          life: 0.22, max: 0.22, color: '#ffd166', size: 2,
+        });
+      }
+      // One forged engine level and ore enough for the next, so the HUD
+      // still shows the salvage levels; the craft panel stays shut — the
+      // boss, not the workshop, is the subject of this frame.
       ship.ore = Math.max(ship.ore, 34);
       ship.craft.engine = 1;
-      world.state.craftOpen = true;
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
