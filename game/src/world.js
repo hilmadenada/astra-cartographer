@@ -224,7 +224,7 @@ export function createWorld(random, opts = {}) {
       const r = range(random, 800, 1260);
       state.beltRocks.push({
         x: SUN.x + Math.cos(a) * r, y: SUN.y + Math.sin(a) * r,
-        size: range(random, 3, 8), shade: random(), rot: range(random, 0, Math.PI * 2),
+        size: range(random, 4, 9), shade: random(), rot: range(random, 0, Math.PI * 2),
       });
     }
     // Seeded nebulae: three soft clouds on the deepest layer, scenery only.
