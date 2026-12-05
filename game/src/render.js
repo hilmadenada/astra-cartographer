@@ -516,15 +516,15 @@ export function createRenderer(canvas){
       c.fillStyle=a.hasOre?'#8a6f52':'#5d6472';
       c.fill();
       c.strokeStyle='rgba(0,0,0,0.4)';
-      c.lineWidth=1;
+      c.lineWidth=2;
       c.stroke();
       if(a.hasOre){
         c.fillStyle='#ffc857';
         c.beginPath();
-        c.arc(a.radius*.2,-a.radius*.15,2.5,0,TAU);
+        c.arc(a.radius*.2,-a.radius*.15,3,0,TAU);
         c.fill();
         c.beginPath();
-        c.arc(-a.radius*.3,a.radius*.3,2,0,TAU);
+        c.arc(-a.radius*.3,a.radius*.3,2.5,0,TAU);
         c.fill();
       }
       c.restore();
