@@ -533,6 +533,7 @@ export function createRenderer(canvas){
         c.globalAlpha=1;
         TC('✦ STASIUN TUA',op.x,op.y-44,f71,'#ffb347');
         TC(o.salvaged?'SUDAH DIBONGKAR':'BONGKAR +18 BIJIH',op.x,op.y+40,F('',10),PALETTE.muted);
+        if(o.salvaged)T('+18 BIJIH · +10 DATA',op.x+78,op.y,f71,PALETTE.gold);
         if(o.progress>0){
           SL('#ffb347',4);
           A(op.x,op.y,64,-TAU/4,-TAU/4+TAU*o.progress);
