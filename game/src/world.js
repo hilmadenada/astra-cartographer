@@ -473,7 +473,7 @@ export function createWorld(random, opts = {}) {
     // Drifting ore motes: the void always holds something ahead to grab.
     state.moteTimer -= dt;
     if (state.moteTimer <= 0 && state.pickups.length < 12) {
-      state.moteTimer = 6;
+      state.moteTimer = 4;
       const a = range(random, 0, Math.PI * 2);
       const d = range(random, 240, 420);
       state.pickups.push({ x: ship.x + Math.cos(a) * d, y: ship.y + Math.sin(a) * d, vx: 0, vy: 0, value: 2, kind: 'ore' });
