@@ -526,8 +526,8 @@ export function createRenderer(canvas){
         // it reads as a two-way system, not one arc. Brighter and closer
         // together toward the centre, so the eye reads flow inward.
         for(let i=0;i<6;i+=1){
-          c.fillStyle='rgba(191,250,255,'+(35+i*9)/100+')';
-          D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),2+i*0.3);
+          c.fillStyle='rgba(191,250,255,'+(55+i*8)/100+')';
+          D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),3.5+i*0.5);
         }
         c.textAlign='left';
       }
