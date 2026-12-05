@@ -846,10 +846,10 @@ export function createRenderer(canvas){
     // Engine trail: embers fading behind the ship.
     for(const t of s.trail||[]){
       const tp=proj(s,t.x,t.y);
-      c.globalAlpha=Math.max(0,t.life/t.max)*.55;
+      c.globalAlpha=Math.max(0,t.life/t.max)*.75;
       c.fillStyle='#ffb347';
       c.beginPath();
-      c.arc(tp.x,tp.y,1+2.5*(t.life/t.max),0,TAU);
+      c.arc(tp.x,tp.y,1+3.5*(t.life/t.max),0,TAU);
       c.fill();
     }
     c.globalAlpha=1;
