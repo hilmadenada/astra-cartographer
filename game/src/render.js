@@ -448,6 +448,19 @@ export function createRenderer(canvas){
       c.fill();
       // Surface detail: each kind reads differently at a glance.
       paintGround(p,pos);
+      // Terminator shadow: the night side, away from the sun, so the disc reads as a sphere.
+      const ta=Math.atan2(sun.y-pos.y,sun.x-pos.x)+Math.PI,tx=Math.cos(ta),ty=Math.sin(ta);
+      const tg=c.createLinearGradient(pos.x-tx*p.size,pos.y-ty*p.size,pos.x+tx*p.size,pos.y+ty*p.size);
+      tg.addColorStop(0,'rgba(2, 4, 12, 0)');
+      tg.addColorStop(.55,'rgba(2, 4, 12, 0)');
+      tg.addColorStop(1,'rgba(2, 4, 12, 0.5)');
+      c.save();
+      c.beginPath();
+      c.arc(pos.x,pos.y,p.size,0,TAU);
+      c.clip();
+      c.fillStyle=tg;
+      c.fillRect(pos.x-p.size,pos.y-p.size,p.size*2,p.size*2);
+      c.restore();
       // Scan ring while a scan runs.
       if(s.scanning>=0&&s.planets[s.scanning]===p){
         c.strokeStyle=PALETTE.accent;
@@ -1314,7 +1327,7 @@ export function createRenderer(canvas){
   }
 
   function veil(title,lines,accent){
-    c.fillStyle='rgba(3, 5, 14, 0.72)';
+    c.fillStyle='rgba(3, 5, 14, 0.55)';
     c.fillRect(0,0,VIEW.width,VIEW.height);
     c.textAlign='center';
     c.fillStyle=accent;
