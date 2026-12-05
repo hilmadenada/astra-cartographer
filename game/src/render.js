@@ -555,12 +555,12 @@ export function createRenderer(canvas){
 
     // The lasers.
     c.strokeStyle='#7df9ff';
-    c.lineWidth=2.5;
+    c.lineWidth=4;
     c.shadowColor='#57d6ff';
-    c.shadowBlur=8;
+    c.shadowBlur=16;
     for(const l of s.lasers){
       const a=proj(s,l.x,l.y);
-      const b=proj(s,l.x-l.vx*.03,l.y-l.vy*.03);
+      const b=proj(s,l.x-l.vx*.06,l.y-l.vy*.06);
       c.beginPath();
       c.moveTo(b.x,b.y);
       c.lineTo(a.x,a.y);
