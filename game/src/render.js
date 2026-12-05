@@ -521,6 +521,14 @@ export function createRenderer(canvas){
         c.closePath();c.fill();
         c.textAlign='center';
         T('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,F(800,11),'#bffaff');
+        // The pull, staged only: dots spiralling in to the core — the
+        // vortex sucks things in, then flings them out along the arc, so
+        // it reads as a two-way system, not one arc. Brighter and closer
+        // together toward the centre, so the eye reads flow inward.
+        for(let i=0;i<6;i+=1){
+          c.fillStyle='rgba(191,250,255,'+(35+i*9)/100+')';
+          D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),2+i*0.3);
+        }
         c.textAlign='left';
       }
       c.textAlign='left';
