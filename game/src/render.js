@@ -291,6 +291,11 @@ export function createRenderer(canvas){
     }
     const g=proj(s,s.gate.x,s.gate.y);
     const swirl=1+.12*Math.sin(s.time*2.4);
+    // The gate glows now, so it reads as a passage, not a dashed circle:
+    // a soft halo, a swirling portal inside the ring, and a bright core
+    // the ship flies toward.
+    c.fillStyle=G(g.x,g.y,4,74,[[0,'rgba(87, 214, 255, 0.3)'],[.6,'rgba(87, 214, 255, 0.1)'],[1,'rgba(87, 214, 255, 0)']]);
+    D(g.x,g.y,74);
     c.strokeStyle='rgba(87, 214, 255, 0.9)';
     c.lineWidth=3;
     c.setLineDash([14,8]);
@@ -302,6 +307,16 @@ export function createRenderer(canvas){
     K(g.x,g.y,34*swirl);
     c.fillStyle=G(g.x,g.y,2,46,[[0,'rgba(87, 214, 255, 0.35)'],[1,'rgba(87, 214, 255, 0)']]);
     D(g.x,g.y,46);
+    c.strokeStyle='rgba(191, 250, 255, 0.85)';
+    c.lineWidth=2;
+    for(let i=0;i<3;i+=1){
+      const a=s.time*1.2+i*TAU/3;
+      c.beginPath();
+      c.arc(g.x,g.y,24,a,a+1.1);
+      c.stroke();
+    }
+    c.fillStyle='#dffaff';
+    D(g.x,g.y,6);
     c.textAlign='center';
     T(s.system==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',g.x,g.y-56,F(700,11),'#9fd8ef');
     c.textAlign='left';
