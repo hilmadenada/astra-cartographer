@@ -1,6 +1,6 @@
 // Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
 // from a fresh world, so the frame is what a real game looks like, same seed, same frame.
-import { BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, UPGRADES } from './config.js';
+import { BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, SUN, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
@@ -168,9 +168,8 @@ export function stageShot(name, world) {
       }
       const b = st.boss;
       // Pose the fight: boss centre-right in frame (screen ~640, ~180),
-      // Tara's golden ring just left of it, ship at a 300 px standoff below
-      // the boss line so the laser clears Tara's disc. The boss sits 20 px
-      // farther out than its orbit, so the doubled ring clears Tara's disc.
+      // Tara's golden ring just left of it. The boss sits 20 px farther
+      // out than its orbit, so the doubled ring clears Tara's disc.
       b.x = tara.x + BOSS.orbit + 20;
       b.y = tara.y;
       b.angle = 0;
@@ -180,19 +179,24 @@ export function stageShot(name, world) {
       b.mode = 'telegraph';
       b.telegraph = BOSS.aimTelegraph;
       b.vulnerable = true;
-      ship.x = b.x - 300;
-      ship.y = b.y + 120;
+      // Suar Surya shelter (r69): the ship tucks behind Tara on the
+      // ship-to-sun line — Tara's disc is between ship and sun, so the
+      // flare burns around it and the ship takes nothing. A real
+      // reachable state (sheltered() in world.js), not fiction.
+      const sd = Math.hypot(tara.x - SUN.x, tara.y - SUN.y) || 1;
+      ship.x = tara.x + (tara.x - SUN.x) / sd * (tara.size + 45);
+      ship.y = tara.y + (tara.y - SUN.y) / sd * (tara.size + 45);
       ship.vx = 0;
       ship.vy = 0;
       ship.angle = Math.atan2(b.y - ship.y, b.x - ship.x);
       b.aimX = ship.x;
       b.aimY = ship.y;
-      // Camera on the fight's midpoint, not the ship: the boss lands
-      // centre-right (screen ~640, ~180) and the ship lower-left (~340,
-      // ~300), so the pair fills the frame and the dead lower-left holds
-      // the ship instead of empty space.
-      st.camera.x = (ship.x + b.x) / 2 - 490;
-      st.camera.y = (ship.y + b.y) / 2 - 240;
+      // Camera pinned on the boss, not the midpoint: the boss lands
+      // centre-right (screen ~640, ~180) exactly as before, Tara just
+      // left of it, and the ship tucks behind Tara (~531, ~112) — so
+      // only the ship moves, and the vortex, escorts and panels stay put.
+      st.camera.x = b.x - 640;
+      st.camera.y = b.y - 180;
       st.shake = 0;
       // The ship's laser, mid-flight to the boss (two segments: rapid fire).
       // Laser speed/range are world.js constants (900 px/s, 520 px).

@@ -1058,7 +1058,7 @@ export function createRenderer(canvas){
       TC('⚠ BAHAN BAKAR MENIPIS — MERAPAT KE STASIUN SURYA',490,TOP_H+22,f72,PALETTE.red);
     }
     const fp2=flarePhase(s.time);
-    if(fp2)TC(fp2===2?'⚠ SUAR SURYA — BERLINDUNG DI BALIK PLANET!':'⚠ SUAR SURYA SEBENTAR LAGI — CARI PLANET!',640,TOP_H+44,f72,fp2===2?PALETTE.gold:PALETTE.orange);
+    if(fp2)TC(fp2===2?'⚠ SUAR SURYA — BERLINDUNG DI BALIK PLANET!':'⚠ SUAR SURYA SEBENTAR LAGI — CARI PLANET!',250,TOP_H+44,f72,fp2===2?PALETTE.gold:PALETTE.orange);
   }
 
   // Opening guide: a centred card above the play field, closed by Space or a click.
