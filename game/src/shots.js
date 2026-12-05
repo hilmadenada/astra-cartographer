@@ -133,6 +133,10 @@ export function stageShot(name, world) {
     for (let i = 0; i < START_SECONDS / STEP; i += 1) {
       world.step(STEP, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, true);
     }
+    // R57: title backdrop - boss (1150,120) + gold vortex (1020,340), Kala.
+    const st=world.state;st.system='kala';
+    st.boss={x:st.camera.x+1150,y:st.camera.y+120,hp:3,phase:3,mode:'telegraph',aimX:st.ship.x,aimY:st.ship.y,vulnerable:true};
+    st.vortex.x=st.camera.x+1020;st.vortex.y=st.camera.y+340;st.vortex.sling=true;
     return { screen: SCREEN_TITLE, best: 0 };
   }
   if (name === 'play') {
