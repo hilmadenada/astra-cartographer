@@ -661,7 +661,7 @@ export function createRenderer(canvas){
         const dp=proj(s,d.x,d.y);
         if(dp.x<-60||dp.x>VIEW.width+60||dp.y<-60||dp.y>VIEW.height+60) continue;
         if(d.aggro){
-          c.strokeStyle='rgba(255, 107, 107, 0.85)';
+          c.strokeStyle='rgba(255,107,107,.85)';
           c.lineWidth=2;
           c.beginPath();
           c.arc(dp.x,dp.y,26+3*Math.sin(s.time*6),0,TAU);
@@ -677,10 +677,10 @@ export function createRenderer(canvas){
         c.rotate(Math.atan2(s.ship.y-d.y,s.ship.x-d.x));
         c.fillStyle='#ff6b6b';
         c.beginPath();
-        c.moveTo(12,0);
-        c.lineTo(-9,-8);
-        c.lineTo(-5,0);
-        c.lineTo(-9,8);
+        c.moveTo(15,0);
+        c.lineTo(-11,-10);
+        c.lineTo(-6,0);
+        c.lineTo(-11,10);
         c.closePath();
         c.fill();
         c.restore();
@@ -688,7 +688,7 @@ export function createRenderer(canvas){
         for(let h=0;h<3;h+=1){
           c.fillStyle=h<d.hp?'#ff6b6b':'rgba(255,255,255,0.18)';
           c.beginPath();
-          c.arc(dp.x-8+h*8,dp.y+18,2.5,0,TAU);
+          c.arc(dp.x-8+h*8,dp.y+18,2,0,TAU);
           c.fill();
         }
         c.font='700 9px '+FONT;
