@@ -1,7 +1,7 @@
 // The Seruni system: one ship, seven chartable worlds, an asteroid belt, a solar station,
 // fuel, hull, ore and a discovery log. The world advances in fixed steps; the renderer only
 // paints what is here. Nothing here touches the DOM.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, WORLD, START } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, WORLD, START } from './config.js';
 import { createRandom, range } from './random.js';
 
 export const EVENT_SCAN = 1;
@@ -227,6 +227,14 @@ export function createWorld(random, opts = {}) {
         size: range(random, 3, 8), shade: random(), rot: range(random, 0, Math.PI * 2),
       });
     }
+    // Seeded nebulae: three soft clouds on the deepest layer, scenery only.
+    // Tile positions (a screen-sized tile), own generator — never the main stream.
+    const nr = createRandom(0x2eb1);
+    state.nebulae = ['90, 60, 160', '30, 120, 130', '170, 60, 110'].map((c, i) => ({
+      x: (0.12 + i * 0.36 + nr() * 0.08) * (VIEW.width + 200),
+      y: (0.1 + i * 0.3 + nr() * 0.15) * (VIEW.height + 200),
+      r: 460 + nr() * 200, c, a: 0.22 + nr() * 0.08, drift: 1 + nr() * 2,
+    }));
     log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
     log('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
