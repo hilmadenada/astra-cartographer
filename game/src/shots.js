@@ -192,6 +192,12 @@ export function stageShot(name, world) {
       const p = world.state.planets[world.state.scanning];
       if (p) p.x += 300;
       world.state.pickups.push({ x: ship.x + 380, y: ship.y + 40, vx: 0, vy: 0, value: 2, kind: 'ore' });
+      // A small asteroid cluster in the frame's empty left third, so the survey
+      // shot has rock to look at besides nebula wash (screen x 67–247).
+      const cluster = [[-380, -90, 22], [-290, -40, 16], [-430, 70, 28], [-250, 110, 14], [-340, 150, 19]];
+      for (const [dx, dy, r] of cluster) {
+        world.state.asteroids.push({ x: ship.x + dx, y: ship.y + dy, vx: 0, vy: 0, radius: r, spin: 0, rot: dx * 0.01, hasOre: r > 20, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
+      }
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }

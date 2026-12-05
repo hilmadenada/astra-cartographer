@@ -1451,13 +1451,14 @@ export function createRenderer(canvas){
       c.fillText('Petakan kesepuluh dunia Seruni dan Kala — sebelum bahan bakarmu habis.',VIEW.width/2,200);
       c.fillStyle=PALETTE.text;
       c.font='14px '+FONT;
-      c.fillText('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang',VIEW.width/2,246);
+      // Hint + daily lines sit right of the sun (disc ends x≈490 at these rows), centred at 880 — no text on the planet.
+      c.fillText('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang',880,246);
       c.fillStyle=PALETTE.muted;
       c.font='13px '+FONT;
-      c.fillText('Tambang asteroid untuk bijih, lalu tempa di Bengkel Salvage [U]. Merapat ke Stasiun Surya untuk mengisi bahan bakar.',VIEW.width/2,268);
+      c.fillText('Tambang asteroid untuk bijih, lalu tempa di Bengkel Salvage [U]. Merapat ke Stasiun Surya untuk mengisi bahan bakar.',880,268);
       c.fillStyle=PALETTE.gold;
       c.font='700 14px '+FONT;
-      c.fillText('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!',VIEW.width/2,292);
+      c.fillText('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!',880,292);
       // Difficulty picker: keys 1-3, saved choice highlighted.
       const diffId=ui.difficulty||'normal';
       c.font='700 14px '+FONT;
