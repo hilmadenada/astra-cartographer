@@ -199,7 +199,7 @@ export function createWorld(random, opts = {}) {
     for (let layer = 0; layer < 3; layer += 1) {
       const count = [140, 90, 50][layer];
       for (let i = 0; i < count; i += 1) {
-        state.stars.push({ x: random() * WORLD.width, y: random() * WORLD.height, layer, size: range(random, 0.6, 1.4 + layer * 0.5), tw: range(random, 0, Math.PI * 2) });
+        state.stars.push({ x: random() * WORLD.width, y: random() * WORLD.height, layer, size: range(random, 0.8, 1.8 + layer * 0.5), tw: range(random, 0, Math.PI * 2) });
       }
     }
     // A far layer of big, soft stars that barely moves — depth behind the field.
