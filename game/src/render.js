@@ -252,7 +252,7 @@ export function createRenderer(canvas){
       const x=wrap(st.x-cam.x*.06,VIEW.width);
       const y=wrap(st.y-cam.y*.06,VIEW.height);
       const tw=.4+.3*Math.sin(s.time*.9+st.tw);
-      c.globalAlpha=tw*.28;
+      c.globalAlpha=tw*.38;
       c.fillStyle='#dfe8ff';
       c.beginPath();
       c.arc(x,y,st.size,0,TAU);
