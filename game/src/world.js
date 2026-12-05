@@ -233,7 +233,7 @@ export function createWorld(random, opts = {}) {
     state.nebulae = ['90, 60, 160', '30, 120, 130', '170, 60, 110'].map((c, i) => ({
       x: (0.12 + i * 0.36 + nr() * 0.08) * (VIEW.width + 200),
       y: (0.1 + i * 0.3 + nr() * 0.15) * (VIEW.height + 200),
-      r: 460 + nr() * 200, c, a: 0.30 + nr() * 0.08, drift: 1 + nr() * 2,
+      r: 460 + nr() * 200, c, a: 0.36 + nr() * 0.08, drift: 1 + nr() * 2,
     }));
     log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
