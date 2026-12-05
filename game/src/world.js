@@ -150,6 +150,26 @@ export function createWorld(random, opts = {}) {
     for (let i = 0; i < 40; i += 1) {
       state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 2, 3.5), tw: range(random, 0, Math.PI * 2) });
     }
+    // Drifting dust: soft motes on the slowest parallax layer, depth behind the stars.
+    state.dust = [];
+    for (let i = 0; i < 70; i += 1) {
+      state.dust.push({
+        x: random() * WORLD.width, y: random() * WORLD.height,
+        size: range(random, 2, 4.5), a: range(random, 0.08, 0.2),
+        drift: range(random, 2, 9), tw: range(random, 0, Math.PI * 2),
+      });
+    }
+    // The belt's dense rock field: small varied stones along the band, scenery only.
+    // They never collide and never move — the band is a place, not a hazard.
+    state.beltRocks = [];
+    for (let i = 0; i < 320; i += 1) {
+      const a = range(random, 0, Math.PI * 2);
+      const r = range(random, 800, 1260);
+      state.beltRocks.push({
+        x: SUN.x + Math.cos(a) * r, y: SUN.y + Math.sin(a) * r,
+        size: range(random, 3, 8), shade: random(), rot: range(random, 0, Math.PI * 2),
+      });
+    }
     log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
     log('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
