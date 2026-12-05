@@ -180,6 +180,11 @@ export function stageShot(name, world) {
         break;
       }
     }
+    // One ore mote in frame, ahead-right of the ship, so the bigger mote reads here too.
+    if (!world.state.over && !world.state.won) {
+      const ship = world.state.ship;
+      world.state.pickups.push({ x: ship.x + 300, y: ship.y - 120, vx: 0, vy: 0, value: 2, kind: 'ore' });
+    }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
   // end: play until the chart is complete (or the limit), for the victory screen.
