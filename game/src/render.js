@@ -521,6 +521,12 @@ export function createRenderer(canvas){
         c.closePath();c.fill();
         c.textAlign='center';
         T('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,F(800,11),'#bffaff');
+        // A thin spiral line through the pull dots, so the pull reads as
+        // flow: the eye follows the curve in, not just the dots.
+        c.strokeStyle='rgba(191,250,255,.6)';c.lineWidth=2;
+        c.beginPath();
+        for(let j=0;j<=20;j+=1){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r;j?c.lineTo(x,y):c.moveTo(x,y);}
+        c.stroke();
         // The pull, staged only: dots spiralling in to the core — the
         // vortex sucks things in, then flings them out along the arc, so
         // it reads as a two-way system, not one arc. Brighter and closer
