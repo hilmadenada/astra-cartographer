@@ -205,7 +205,7 @@ export function createWorld(random, opts = {}) {
     // A far layer of big, soft stars that barely moves — depth behind the field.
     state.starsFar = [];
     for (let i = 0; i < 160; i += 1) {
-      state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 2, 3.5), tw: range(random, 0, Math.PI * 2) });
+      state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 3, 4.5), tw: range(random, 0, Math.PI * 2) });
     }
     // Drifting dust: soft motes on the slowest parallax layer, depth behind the stars.
     state.dust = [];
