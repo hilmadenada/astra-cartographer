@@ -204,7 +204,7 @@ export function createWorld(random, opts = {}) {
     }
     // A far layer of big, soft stars that barely moves — depth behind the field.
     state.starsFar = [];
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 160; i += 1) {
       state.starsFar.push({ x: random() * WORLD.width, y: random() * WORLD.height, size: range(random, 2, 3.5), tw: range(random, 0, Math.PI * 2) });
     }
     // Drifting dust: soft motes on the slowest parallax layer, depth behind the stars.
@@ -233,7 +233,7 @@ export function createWorld(random, opts = {}) {
     state.nebulae = ['90, 60, 160', '30, 120, 130', '170, 60, 110'].map((c, i) => ({
       x: (0.12 + i * 0.36 + nr() * 0.08) * (VIEW.width + 200),
       y: (0.1 + i * 0.3 + nr() * 0.15) * (VIEW.height + 200),
-      r: 460 + nr() * 200, c, a: 0.36 + nr() * 0.08, drift: 1 + nr() * 2,
+      r: 460 + nr() * 200, c, a: 0.44 + nr() * 0.08, drift: 1 + nr() * 2,
     }));
     log('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
     log('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
