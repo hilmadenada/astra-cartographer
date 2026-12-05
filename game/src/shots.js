@@ -162,6 +162,11 @@ export function stageShot(name, world) {
       world.log('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
       const dr = world.state.drones[0];
       if (dr) { dr.x = ship.x + 260; dr.y = ship.y - 100; }
+      // The salvage-craft panel, open with one forged engine level and ore
+      // enough for the next, so the action shot shows the new mechanic.
+      ship.ore = Math.max(ship.ore, 34);
+      ship.craft.engine = 1;
+      world.state.craftOpen = true;
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };

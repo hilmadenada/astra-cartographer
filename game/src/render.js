@@ -6,6 +6,7 @@ import {
   BOSS, CODEX, DIFFICULTY_ORDER, FONT, PALETTE, SHIP, SPEEDRUN, SUN,
   TITLE_CONTINUE, UPGRADES, VIEW, WORLD,
 } from './config.js';
+import { CRAFT_TRACKS } from './upgrades.js';
 
 export const SCREEN_TITLE='title';
 export const SCREEN_PLAY='play';
@@ -595,17 +596,17 @@ export function createRenderer(canvas){
       c.moveTo(cp.x,cp.y);
       c.lineTo(tx,ty);
       c.stroke();
-      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,40);
+      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,52);
       cg2.addColorStop(0,'rgba(255, 240, 180, 0.95)');
       cg2.addColorStop(.4,'rgba(255, 200, 90, 0.5)');
       cg2.addColorStop(1,'rgba(255, 200, 90, 0)');
       c.fillStyle=cg2;
       c.beginPath();
-      c.arc(cp.x,cp.y,40,0,TAU);
+      c.arc(cp.x,cp.y,52,0,TAU);
       c.fill();
       c.fillStyle='#fff6d8';
       c.beginPath();
-      c.arc(cp.x,cp.y,5,0,TAU);
+      c.arc(cp.x,cp.y,7,0,TAU);
       c.fill();
       c.font='700 11px '+FONT;
       c.textAlign='center';
@@ -1025,9 +1026,13 @@ export function createRenderer(canvas){
     c.font='700 14px '+FONT;
     const shown=s.over||s.won?s.score:Math.floor(s.ship.data*10+s.ship.ore*5);
     c.fillText(''+shown,hx,26);
+    // Salvage-craft levels, always visible: M engine, L laser, H hull.
+    c.fillStyle=PALETTE.gold;
+    c.font='700 11px '+FONT;
+    c.fillText('M'+s.ship.craft.engine+'·L'+s.ship.craft.laser+'·H'+s.ship.craft.hull,hx+40,26);
     // Owned upgrades: four pips, gold once bought.
     const owned=['tank','shield','laser','scanner'].filter((id)=>s.ship.upgrades[id]).length;
-    hx+=52;
+    hx+=98;
     c.fillStyle=PALETTE.muted;
     c.font='700 10px '+FONT;
     c.fillText('UPG',hx,11);
@@ -1099,6 +1104,28 @@ export function createRenderer(canvas){
           :'Petakan '+(10-found)+' dunia lagi untuk melengkapi peta.';
     flow(goal,qx,TOP_H+38,qw,15);
     let yy=TOP_H+62;
+    // Salvage crafting: the forge panel, open with U — three leveled tracks.
+    if(s.craftOpen&&!s.won&&!s.over){
+      yy+=8;
+      c.fillStyle='rgba(255, 200, 87, 0.16)';
+      c.fillRect(qx,yy,qw,100);
+      c.fillStyle=PALETTE.gold;
+      c.font='800 11px '+FONT;
+      c.fillText('⚙ BENGKEL SALVAGE — tekan 5/6/7',qx+8,yy+16);
+      c.font='11px '+FONT;
+      let cy=yy+34;
+      for(const t of CRAFT_TRACKS){
+        const lvl=s.ship.craft[t.id]||0;
+        const cost=lvl>=3?null:t.costs[lvl];
+        const afford=cost!==null&&s.ship.ore>=cost;
+        c.fillStyle=cost===null?PALETTE.green:afford?PALETTE.text:PALETTE.muted;
+        c.fillText('['+t.key+'] '+t.name+' '+'●'.repeat(lvl)+'○'.repeat(3-lvl)+' — '+(cost===null?'MAKS ✓':cost+' bijih'),qx+8,cy);
+        cy+=15;
+      }
+      c.fillStyle=PALETTE.muted;
+      c.fillText('Bijih: '+s.ship.ore+' · U untuk menutup',qx+8,cy+2);
+      yy+=110;
+    }
     // Target details.
     if(s.targetPlanet>=0&&!s.planets[s.targetPlanet].discovered){
       const p=s.planets[s.targetPlanet];
@@ -1283,7 +1310,7 @@ export function createRenderer(canvas){
     c.font='11px '+FONT;
     c.textAlign='left';
     c.textBaseline='middle';
-    c.fillText('WASD / Panah — terbang   ·   Klik — autopilot ke titik   ·   E — pindai planet   ·   Spasi / tahan klik — laser tambang   ·   1–4 — upgrade di stasiun   ·   P — jeda   ·   M — suara',12,VIEW.height-11);
+    c.fillText('WASD / Panah — terbang   ·   Klik — autopilot ke titik   ·   E — pindai planet   ·   Spasi / tahan klik — laser tambang   ·   1–4 — bengkel stasiun   ·   U — Bengkel Salvage   ·   P — jeda   ·   M — suara',12,VIEW.height-11);
     c.textBaseline='alphabetic';
     if(s.ship.fuel<=25&&!s.over&&!s.won){
       c.fillStyle=PALETTE.red;
@@ -1427,7 +1454,7 @@ export function createRenderer(canvas){
       c.fillText('WASD / Panah — terbang      Klik — autopilot      E — pindai planet      Spasi — laser tambang',VIEW.width/2,246);
       c.fillStyle=PALETTE.muted;
       c.font='13px '+FONT;
-      c.fillText('Tambang asteroid untuk bijih. Merapat ke Stasiun Surya untuk mengisi bahan bakar.',VIEW.width/2,268);
+      c.fillText('Tambang asteroid untuk bijih, lalu tempa di Bengkel Salvage [U]. Merapat ke Stasiun Surya untuk mengisi bahan bakar.',VIEW.width/2,268);
       c.fillStyle=PALETTE.gold;
       c.font='700 14px '+FONT;
       c.fillText('✦ Baru: Tantangan Harian [T] — satu misi baru setiap hari, target dan skor terbaiknya tersimpan!',VIEW.width/2,292);

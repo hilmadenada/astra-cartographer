@@ -9,7 +9,7 @@ import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE
 import { dailyBest, dailyBrief, dailyClock, dailyComplete, dailyCountdown, dailyGoalText, dailyKey, dailyMarkDone, dailyProgress, dailySaveBest, dailyStreak, dailySummary } from './daily.js';
 import { createRandom } from './random.js';
 import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
-import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
+import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_CRAFT, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
@@ -178,6 +178,7 @@ function runGame() {
   // Debug handle for the automated playtest (harmless in normal play).
   window.__ui = {
     get codexOpen() { return codexOpen; },
+    get craftOpen() { return world.state.craftOpen; },
     get speedrun() { return speedrun; },
     get bestSpeedrun() { return bestSpeedrun; },
     get daily() { return daily; },
@@ -319,6 +320,11 @@ function runGame() {
       announce(codexOpen ? 'Codex dibuka.' : 'Codex ditutup.');
     }
     if (codexOpen) return; // While the codex is open, nothing else responds.
+    // The salvage-craft panel (U) opens anywhere mid-run; keys 5-7 forge inside it.
+    if (actions & ACTION_CRAFT && screen === SCREEN_PLAY) {
+      world.state.craftOpen = !world.state.craftOpen;
+      announce(world.state.craftOpen ? 'Bengkel Salvage dibuka — tekan 5/6/7 untuk menempa.' : 'Bengkel Salvage ditutup.');
+    }
     if (actions & ACTION_SCAN) scanQueued = true;
     // On the title screen, keys 1-3 pick a difficulty and launch at it;
     // R toggles the speedrun challenge; C resumes the saved checkpoint.
