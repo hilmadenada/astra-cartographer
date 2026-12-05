@@ -1,5 +1,5 @@
 // Seruni + Kala: one ship, ten chartable worlds, belt, station, drones, boss.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
@@ -37,7 +37,7 @@ export function createWorld(random, opts = {}) {
  const r = (a, b) => range(random, a, b);
  function reset() {
   fireTimer = 0; fuelWarned = false; docked = false;
-  s.time = 0; s.over = false; s.won = false; s.cause = ''; s.score = 0; s.bonus = 0;
+  s.time = 0; s.over = false; s.won = false; s.cause = ''; s.score = 0; s.bonus = 0; s.flareWarned = false;
   s.difficulty = diff.id; s.anomalyInterval = diff.anomalyInterval; s.speedrun = speedrun;
   s.seruniTime = null;
   s.system = 'seruni'; s.systemName = 'SERUNI'; s.sunColor = '#ffc857';
@@ -131,6 +131,12 @@ export function createWorld(random, opts = {}) {
  function score() {
   return s.ship.data * SCORE.perData + s.ship.ore * SCORE.perOre + floor(s.ship.fuel) * SCORE.fuelBonus + max(0, SCORE.timePar - floor(s.time)) + (s.bossDefeated ? BOSS.award : 0) + s.bonus;
  }
+ // Suar Surya shelter: a planet on the ship-to-sun line blocks the flare.
+ function sheltered() {
+  const sh = s.ship, dx = SUN.x - sh.x, dy = SUN.y - sh.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  for (const p of s.planets) { const px = p.x - sh.x, py = p.y - sh.y, t = px * ux + py * uy; if (t < 0 || t > d) continue; if (hypot(px - ux * t, py - uy * t) < p.size) return true; }
+  return false;
+ }
  function step(dt, controls, attract) {
   let events = 0;
   s.time += dt;
@@ -204,6 +210,15 @@ export function createWorld(random, opts = {}) {
    sh.hull -= SUN_HEAT * dt;
    if (random() < 0.1) burst(sh.x, sh.y, '#ff9f43', 2, 60);
    if (sh.hull <= 0) return over('sun', 'Kapal terbakar oleh korona Seruni.');
+  }
+  // Suar Surya: a 3 s warning, then 8 s of burning light. Exposed ships lose
+  // hull; sheltered ships (a planet on the ship-to-sun line) take nothing.
+  const fp = flarePhase(s.time);
+  if (fp === 1 && !s.flareWarned) { s.flareWarned = true; log('Peringatan: Suar Surya — berlindung di balik planet!'); }
+  if (fp !== 1) s.flareWarned = false;
+  if (fp === 2 && !sheltered()) {
+   sh.hull -= FLARE.damage * dt;
+   if (sh.hull <= 0) return over('flare', 'Kapal hangus oleh Suar Surya — berlindung di balik planet.');
   }
   fireTimer -= dt;
   const laserRange = (sh.upgrades.laser ? LASER_RANGE * 1.5 : LASER_RANGE) * laserRangeMult(sh.craft.laser);

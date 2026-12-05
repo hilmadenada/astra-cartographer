@@ -1,7 +1,7 @@
 // Painting for Astra Cartographer: sky, worlds, ship, HUD, panels, screens. Draw-only.
 import {
   BOSS, CODEX, DIFFICULTY_ORDER, FONT, PALETTE, SHIP, SPEEDRUN, SUN,
-  TITLE_CONTINUE, UPGRADES, VIEW, WORLD,
+  TITLE_CONTINUE, UPGRADES, VIEW, WORLD, flarePhase,
 } from './config.js';
 import { CRAFT_TRACKS } from './upgrades.js';
 
@@ -267,8 +267,9 @@ export function createRenderer(canvas){
       K(o.x,o.y,p.orbit);
     }
     const sun=P(SUN.x,SUN.y);
-    const pulse=1+.03*Math.sin(s.time*.8);
-    const sunCol=s.sunColor||'#ffc857';
+    const fp=flarePhase(s.time);
+    const pulse=1+.03*Math.sin(s.time*.8)+(fp===2?.35:fp===1?.12:0);
+    const sunCol=fp===2?'#fff3c4':s.sunColor||'#ffc857';
     c.fillStyle=G(sun.x,sun.y,SUN.radius*.4,SUN.radius*2.1*pulse,[[0,withA(sunCol,.55)],[.5,withA(sunCol,.18)],[1,withA(sunCol,0)]]);
     c.fillRect(sun.x-SUN.radius*2.2,sun.y-SUN.radius*2.2,SUN.radius*4.4,SUN.radius*4.4);
     const sg=c.createRadialGradient(sun.x-20,sun.y-20,10,sun.x,sun.y,SUN.radius);
@@ -284,6 +285,9 @@ export function createRenderer(canvas){
       const len=SUN.radius+14+12*Math.sin(s.time*1.3+i*2.1);
       LN(sun.x+Math.cos(a)*(SUN.radius-6),sun.y+Math.sin(a)*(SUN.radius-6),sun.x+Math.cos(a)*len,sun.y+Math.sin(a)*len);
     }
+    // Suar Surya: the flare's light spills from the sun even when the sun is
+    // off-frame — a gold wash from the sun's direction, strongest at the burn.
+    if(fp){const fa=fp===2?.5:.22,fb=fp===2?.18:.07;c.fillStyle=G(sun.x,sun.y,0,1000,[[0,withA('#ffc857',fa)],[.6,withA('#ffc857',fb)],[1,withA('#ffc857',0)]]);c.fillRect(0,0,VIEW.width,VIEW.height);}
     const g=P(s.gate.x,s.gate.y);
     const swirl=1+.12*Math.sin(s.time*2.4);
     // The gate glows now, so it reads as a passage, not a dashed circle:
@@ -1053,6 +1057,8 @@ export function createRenderer(canvas){
     if(s.ship.fuel<=25&&!s.over&&!s.won){
       TC('⚠ BAHAN BAKAR MENIPIS — MERAPAT KE STASIUN SURYA',490,TOP_H+22,f72,PALETTE.red);
     }
+    const fp2=flarePhase(s.time);
+    if(fp2)TC(fp2===2?'⚠ SUAR SURYA — BERLINDUNG DI BALIK PLANET!':'⚠ SUAR SURYA SEBENTAR LAGI — CARI PLANET!',640,TOP_H+44,f72,fp2===2?PALETTE.gold:PALETTE.orange);
   }
 
   // Opening guide: a centred card above the play field, closed by Space or a click.
@@ -1205,7 +1211,9 @@ export function createRenderer(canvas){
         ?'Bahan bakar habis — kapal terdampar di kehampaan.'
         :s.cause==='sun'
           ?'Kapal terbakar oleh korona Seruni.'
-          :s.cause==='drone'
+          :s.cause==='flare'
+            ?'Kapal hangus oleh Suar Surya — berlindung di balik planet.'
+            :s.cause==='drone'
             ?'Kapal ditembak jatuh oleh bajak laut.'
             :s.cause==='boss'
               ?'Kapal dihancurkan oleh Penjaga Relik.'

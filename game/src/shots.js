@@ -1,6 +1,6 @@
 // Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
 // from a fresh world, so the frame is what a real game looks like, same seed, same frame.
-import { BOSS, BOSS_DRONES, DRONES, SHIP, STEP, UPGRADES } from './config.js';
+import { BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
@@ -269,6 +269,10 @@ export function stageShot(name, world) {
       st.hintCollapsed = true; // fold the bottom hint bar in the boss frame: the controls already live on 1-start
       st.shipScale = 1.5; // stage the ship ~1.5x in the boss frame: the frame reads as a duel, not a diamond above empty space (render-only, hitbox untouched)
       st.dataCollapsed = true; // fold the DATA field in the boss frame: the boss frame's story is HP/fuel/ore/score
+      // Suar Surya mid-flare: pin the clock 3 s into the burn, so the frame
+      // shows the wash + warning — the run already ends inside the window,
+      // but the phase must not drift past it if the run shifts a second.
+      st.time = Math.floor(st.time / FLARE.period) * FLARE.period + FLARE.start + 3;
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };

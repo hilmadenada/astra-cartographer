@@ -95,6 +95,11 @@ export const ANOMALY_KINDS = [
 export const SUN = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 110 };
 export const STATION = { orbit: 230, size: 16, speed: 0.03, angle: 3.8 };
 
+/** Suar Surya: fixed-cycle solar flare — 3 s warning, then 8 s burning light.
+ * An exposed ship loses hull; a planet between ship and sun is shelter. */
+export const FLARE = { period: 75, warnAt: 57, start: 60, duration: 8, damage: 4 };
+export function flarePhase(t){const p=t%FLARE.period;return p>=FLARE.start&&p<FLARE.start+FLARE.duration?2:p>=FLARE.warnAt&&p<FLARE.start?1:0;}
+
 export const SCORE = { perData: 10, perOre: 5, fuelBonus: 2, timePar: 420 };
 
 export const PALETTE = {
