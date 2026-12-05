@@ -115,7 +115,7 @@ byte-identical output (verified with `diff -r`).
 - `game/src/shots.js` — autopilot that stages the four screenshot scenes (play shot stages the Golden Comet in frame)
 - `game/src/main.js` — boot + fixed-step loop + screens + first-run guide
 - `game/src/daily.js` — Daily Challenge: date-seeded target, countdown, best score and win streak
-- `tests/logic.mjs` — 74 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio, difficulty, chain arcs, warp, save/continue, drones, boss, codex, speedrun, polish, daily challenge)
+- `tests/logic.mjs` — 141 Node logic tests (upgrades, comet, shake, scan, fuel, docking, collision, autopilot win, anomalies, audio, difficulty, chain arcs, warp, save/continue, drones, boss, codex, speedrun, polish, daily challenge)
 - `game/src/random.js` — seeded RNG (mulberry32)
 - `screenshots/` — 4 real renders: title, flight, scanning, victory
 - `shots.json` — the four screenshot scenes
