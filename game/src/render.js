@@ -507,10 +507,11 @@ export function createRenderer(canvas){
     }
     // One drone body for both fleets: the pirate drones in Seruni and the
     // Guardian's escorts in Kala share the arrow, the HP dots and the label.
-    function paintDrone(dp,d,label){
+    function paintDrone(dp,d,label,sc){
       c.save();
       c.translate(dp.x,dp.y);
       c.rotate(Math.atan2(s.ship.y-d.y,s.ship.x-d.x));
+      c.scale(sc||1,sc||1);
       c.fillStyle='#ff6b6b';
       c.beginPath();
       c.moveTo(15,0);
@@ -547,7 +548,7 @@ export function createRenderer(canvas){
       for(const d of s.bossDrones){
         const dp=proj(s,d.x,d.y);
         if(dp.x<-60||dp.x>VIEW.width+60||dp.y<-60||dp.y>VIEW.height+60) continue;
-        paintDrone(dp,d,'PENGAWAL');
+        paintDrone(dp,d,'PENGAWAL',1.4);
       }
     }
     if(s.boss){

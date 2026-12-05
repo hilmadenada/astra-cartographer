@@ -217,6 +217,16 @@ export function stageShot(name, world) {
         { angle: -0.6, hp: DRONES.hp, cooldown: 0, x: b.x + Math.cos(-0.6) * BOSS_DRONES.orbit, y: b.y + Math.sin(-0.6) * BOSS_DRONES.orbit },
         { angle: 1.5, hp: DRONES.hp, cooldown: 0, x: b.x + Math.cos(1.5) * BOSS_DRONES.orbit, y: b.y + Math.sin(1.5) * BOSS_DRONES.orbit },
       ];
+      // Lower escort mid-shot: a real boss-shot projectile, fired from the
+      // escort toward the ship — the drones' fire reads in the frame. (The
+      // upper escort's line to the ship crosses the boss diamond, so the
+      // lower one fires: its path is clear of the boss, the laser and the vortex.)
+      const e1 = st.bossDrones[1];
+      const ex = ship.x - e1.x, ey = ship.y - e1.y, ed = Math.hypot(ex, ey) || 1;
+      st.bossShots.push({ x: e1.x + ex / ed * 90, y: e1.y + ey / ed * 90, vx: ex / ed * BOSS.burstSpeed, vy: ey / ed * BOSS.burstSpeed, life: 6 });
+      // Ore spilled from a wrecked escort, lying by the upper drone.
+      const e0 = st.bossDrones[0];
+      for (let k = 0; k < 2; k += 1) st.pickups.push({ x: e0.x + 44 + k * 17, y: e0.y + 12 + k * 16, vx: 0, vy: 0, value: 4, kind: 'ore' });
       // The gravity vortex shares the boss frame, lower-right of the boss,
       // clear of the laser, the boss ring and the side panel.
       st.vortex.x = tara.x + 320;
