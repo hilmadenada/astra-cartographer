@@ -232,6 +232,11 @@ export const BOSS = {
   renderScale: 2, // RENDER ONLY: the body draws 2x the 34 px hitbox; gameplay untouched.
 };
 
+/** The Old Station in Kala: a derelict station drifting in the far south-west,
+ * past Tara's orbit — far enough that the autopilot's routes never pass it.
+ * Fly close and hold E to salvage it once per run: +18 ore, +10 data. */
+export const OLD_STATION = { x: SUN.x - 1400, y: SUN.y + 800, size: 52, ore: 18, data: 10, salvageTime: 2, salvageRange: 110 };
+
 /** The gravity vortex in Kala: a visible swirl that pulls the ship; crossing
  * its rim slingshots the ship tangentially and grants +12 data. */
 export const VORTEX = {
@@ -267,6 +272,7 @@ export const CODEX = [
   { id: 'gate', title: 'Gerbang Warp', text: 'Gerbang ini lebih tua dari stasiun mana pun. Tidak ada yang membangunnya; ia ditemukan mengambang di timur laut Seruni, berdenyut seperti jantung yang menunggu.' },
   { id: 'comet', title: 'Komet Emas', text: 'Komet ini melintas setiap lima puluh detik — tidak, setiap lima puluh tahun. Waktu di sekitarnya berjalan aneh, dan para kartografer memanfaatkan itu untuk mengumpulkan data.' },
   { id: 'guardian', title: 'Penjaga Relik', text: 'Penjaga terakhir dari peradaban cincin. Ia tidak menyerang karena benci, melainkan karena tugas: hanya kartografer yang layak yang boleh membaca cincin Kala.' },
+  { id: 'station', title: 'Stasiun Tua', text: 'Stasiun Tua melayang di sabuk luar Kala, ditinggalkan awaknya entah kapan. Lambungnya berkarat dan satu panel suryanya patah — tapi gudangnya masih menyimpan bijih dan data. Bongkar dengan hati-hati.' },
 ];
 
 /** Speedrun challenge: a run timer with par times, shown on the win screen. */

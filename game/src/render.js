@@ -506,6 +506,39 @@ export function createRenderer(canvas){
         for(const j of[2,10,18]){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r,k=v.radius*.1556,t=Math.atan2(Math.cos(a)*r-Math.sin(a)*k,-Math.sin(a)*r-Math.cos(a)*k);c.beginPath();c.moveTo(x+Math.cos(t+2.5)*8,y+Math.sin(t+2.5)*8);c.lineTo(x,y);c.lineTo(x+Math.cos(t-2.5)*8,y+Math.sin(t-2.5)*8);c.stroke();}
       }
     }
+    // The Old Station (Kala only): derelict hull, one broken wing, a blinking
+    // amber beacon. Hold E near it to salvage: +18 ore, +10 data, once a run.
+    if(s.system==='kala'&&s.oldStation){
+      const o=s.oldStation,op=P(o.x,o.y);
+      if(op.x>-160&&op.x<VIEW.width+160&&op.y>-160&&op.y<VIEW.height+160){
+        const blink=.5+.5*Math.sin(s.time*3);
+        if(o.salvaged)c.globalAlpha=.45;
+        RT(op.x,op.y,-.12,0,()=>{
+        c.fillStyle='#7a5c38';
+        c.fillRect(-52,-5,104,10);
+        c.fillStyle='#3a4a5a';
+        c.fillRect(-52,-24,34,9);
+        c.fillStyle='#8a6a42';
+        c.fillRect(-16,-14,32,28);
+        c.fillStyle='#2c3844';
+        RT(35,16,.5,0,()=>{c.fillRect(-17,-4,34,9);});
+        SL('rgba(0,0,0,0.5)',1.5);
+        c.strokeRect(-16,-14,32,28);
+        GL(12,-14,1,12,[[0,'rgba(255,179,71,'+(0.25+0.5*blink).toFixed(2)+')'],[1,'rgba(255,179,71,0)']],12);
+        c.fillStyle='#ffb347';
+        D(12,-14,3);
+        });
+        c.fillStyle='rgba(120,120,130,.8)';
+        D(op.x+58,op.y+26,2);D(op.x+62,op.y+18,1.5);
+        c.globalAlpha=1;
+        TC('✦ STASIUN TUA',op.x,op.y-44,f71,'#ffb347');
+        TC(o.salvaged?'SUDAH DIBONGKAR':'BONGKAR +18 BIJIH',op.x,op.y+40,F('',10),PALETTE.muted);
+        if(o.progress>0){
+          SL('#ffb347',4);
+          A(op.x,op.y,64,-TAU/4,-TAU/4+TAU*o.progress);
+        }
+      }
+    }
     // One drone body for both fleets (pirate drones + Guardian escorts).
     function paintDrone(dp,d,label,sc){
       RT(dp.x,dp.y,Math.atan2(s.ship.y-d.y,s.ship.x-d.x),sc||1,()=>{
@@ -987,6 +1020,10 @@ export function createRenderer(canvas){
       if(s.system==='kala'&&s.vortex){
         c.fillStyle='#7df9ff';
         D(mx+s.vortex.x*sx,myy+s.vortex.y*sy,3);
+      }
+      if(s.system==='kala'&&s.oldStation){
+        c.fillStyle=s.oldStation.salvaged?'rgba(255,179,71,0.35)':'#ffb347';
+        c.fillRect(mx+s.oldStation.x*sx-2,myy+s.oldStation.y*sy-2,4,4);
       }
       if(s.anomaly){
         c.fillStyle='#c084fc';
