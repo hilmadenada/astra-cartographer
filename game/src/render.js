@@ -433,9 +433,9 @@ export function createRenderer(canvas){
         c.translate(pos.x,pos.y);
         c.rotate(-.35);
         c.strokeStyle=withA(p.color,.55);
-        c.lineWidth=5;
+        c.lineWidth=7;
         c.beginPath();
-        c.ellipse(0,0,p.size*1.55,p.size*.4,0,0,TAU);
+        c.ellipse(0,0,p.size*1.75,p.size*.4,0,0,TAU);
         c.stroke();
         c.restore();
       }
