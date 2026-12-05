@@ -554,9 +554,9 @@ export function createRenderer(canvas){
       }
     }
 
-    // The lasers.
+    // The lasers — wider with the forged laser level: L0 4, L1 6, L2 8, L3 10.
     c.strokeStyle='#7df9ff';
-    c.lineWidth=4;
+    c.lineWidth=4+2*s.ship.craft.laser;
     c.shadowColor='#57d6ff';
     c.shadowBlur=16;
     for(const l of s.lasers){
@@ -860,13 +860,14 @@ export function createRenderer(canvas){
       c.stroke();
     }
 
-    // Engine trail: embers fading behind the ship.
+    // Engine trail: embers fading behind the ship — bigger with the forged
+    // engine level: M0 1x, M1 1.5x, M2 2x, M3 2.5x.
     for(const t of s.trail||[]){
       const tp=proj(s,t.x,t.y);
       c.globalAlpha=Math.max(0,t.life/t.max)*.75;
       c.fillStyle='#ffb347';
       c.beginPath();
-      c.arc(tp.x,tp.y,1+3.5*(t.life/t.max),0,TAU);
+      c.arc(tp.x,tp.y,(1+3.5*(t.life/t.max))*(1+0.5*s.ship.craft.engine),0,TAU);
       c.fill();
     }
     c.globalAlpha=1;
@@ -1325,6 +1326,9 @@ export function createRenderer(canvas){
   }
 
   function paintKeys(s){
+    // The bottom hint bar — folded in the boss frame (s.hintCollapsed), so
+    // the fight frame loses one more dense strip; the controls live on 1-start.
+    if(!s.hintCollapsed){
     c.fillStyle='rgba(4, 8, 20, 0.66)';
     c.fillRect(0,VIEW.height-22,SIDE_X,22);
     c.fillStyle=PALETTE.muted;
@@ -1333,6 +1337,7 @@ export function createRenderer(canvas){
     c.textBaseline='middle';
     c.fillText('WASD / Panah — terbang   ·   Klik — autopilot ke titik   ·   E — pindai planet   ·   Spasi / tahan klik — laser tambang   ·   1–4 — bengkel stasiun   ·   U — Bengkel Salvage   ·   P — jeda   ·   M — suara',12,VIEW.height-11);
     c.textBaseline='alphabetic';
+    }
     if(s.ship.fuel<=25&&!s.over&&!s.won){
       c.fillStyle=PALETTE.red;
       c.font='700 12px '+FONT;

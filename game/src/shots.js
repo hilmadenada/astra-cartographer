@@ -220,6 +220,13 @@ export function stageShot(name, world) {
           life: 0.22, max: 0.22, color: '#ffd166', size: 2,
         });
       }
+      // Fresh engine embers behind the posed ship: the flight's own embers
+      // have faded (the ship is posed still), and the M1 trail draws 1.5x
+      // the M0 embers — the forged trail must show in the frame.
+      for (let k = 0; k < 5; k += 1) {
+        const d0 = 16 + k * 12;
+        st.trail.push({ x: ship.x - Math.cos(ship.angle) * d0, y: ship.y - Math.sin(ship.angle) * d0, life: 0.65, max: 0.65 });
+      }
       // One forged engine level and ore enough for the next, so the HUD
       // still shows the salvage levels — and the craft panel is OPEN:
       // the frame now shows two depth signals at once, the boss fight
@@ -229,6 +236,7 @@ export function stageShot(name, world) {
       st.craftOpen = true;
       st.logCollapsed = true; // fold the log in the boss frame: workshop + mission breathe
       st.mapCollapsed = true; // fold the map in the boss frame too
+      st.hintCollapsed = true; // fold the bottom hint bar in the boss frame: the controls already live on 1-start
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
