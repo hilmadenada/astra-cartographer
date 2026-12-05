@@ -164,7 +164,7 @@ export function stageShot(name, world) {
         st.bossShots = [];
       }
       const b = st.boss;
-      // Pose the fight: boss right-of-centre in frame (screen ~790, ~120),
+      // Pose the fight: boss centre-right in frame (screen ~640, ~180),
       // Tara's golden ring just left of it, ship at a 300 px standoff below
       // the boss line so the laser clears Tara's disc.
       b.x = tara.x + BOSS.orbit;
@@ -183,9 +183,12 @@ export function stageShot(name, world) {
       ship.angle = Math.atan2(b.y - ship.y, b.x - ship.x);
       b.aimX = ship.x;
       b.aimY = ship.y;
-      // Camera on the ship, as the play loop keeps it.
-      st.camera.x = ship.x - 490;
-      st.camera.y = ship.y - 240;
+      // Camera on the fight's midpoint, not the ship: the boss lands
+      // centre-right (screen ~640, ~180) and the ship lower-left (~340,
+      // ~300), so the pair fills the frame and the dead lower-left holds
+      // the ship instead of empty space.
+      st.camera.x = (ship.x + b.x) / 2 - 490;
+      st.camera.y = (ship.y + b.y) / 2 - 240;
       st.shake = 0;
       // The ship's laser, mid-flight to the boss (two segments: rapid fire).
       // Laser speed/range are world.js constants (900 px/s, 520 px).
@@ -217,10 +220,12 @@ export function stageShot(name, world) {
         });
       }
       // One forged engine level and ore enough for the next, so the HUD
-      // still shows the salvage levels; the craft panel stays shut — the
-      // boss, not the workshop, is the subject of this frame.
+      // still shows the salvage levels — and the craft panel is OPEN:
+      // the frame now shows two depth signals at once, the boss fight
+      // and the forge choices (the world keeps running with it open).
       ship.ore = Math.max(ship.ore, 34);
       ship.craft.engine = 1;
+      st.craftOpen = true;
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
