@@ -348,6 +348,8 @@ export function createRenderer(canvas){
     c.beginPath();
     c.arc(sun.x,sun.y,SUN.radius,0,TAU);
     c.fill();
+    // Solar granulation: the same seeded bands a gas giant wears, clipped to the disc.
+    paintGround({kind:'gas',size:SUN.radius,tex:s.sunTex||{}},sun);
     // Solar flares: spinning spikes that breathe with time.
     c.strokeStyle=withA(sunCol,.5);
     c.lineWidth=3;
