@@ -241,7 +241,7 @@ export function createRenderer(canvas){
     jy=sh*sh*11*Math.sin(s.time*39+1.7);
     // The belt band: a faint ring where the rocks live.
     const bc=proj(s,SUN.x,SUN.y);
-    c.strokeStyle='rgba(160, 180, 220, 0.05)';
+    c.strokeStyle='rgba(160, 180, 220, 0.12)';
     c.lineWidth=500;
     c.beginPath();
     c.arc(bc.x,bc.y,1030,0,TAU);
