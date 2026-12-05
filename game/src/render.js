@@ -523,7 +523,7 @@ export function createRenderer(canvas){
         T('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,F(800,11),'#bffaff');
         // A thin spiral line through the pull dots, so the pull reads as
         // flow: the eye follows the curve in, not just the dots.
-        c.strokeStyle='rgba(191,250,255,.6)';c.lineWidth=2;
+        c.strokeStyle='rgba(255,209,102,.6)';c.lineWidth=2;
         c.beginPath();
         for(let j=0;j<=20;j+=1){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r;j?c.lineTo(x,y):c.moveTo(x,y);}
         c.stroke();
@@ -532,12 +532,12 @@ export function createRenderer(canvas){
         // it reads as a two-way system, not one arc. Brighter and closer
         // together toward the centre, so the eye reads flow inward.
         for(let i=0;i<6;i+=1){
-          c.fillStyle='rgba(191,250,255,'+(55+i*8)/100+')';
+          c.fillStyle='rgba(255,209,102,'+(55+i*8)/100+')';
           D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),3.5+i*0.5);
         }
         // Chevrons pointing in along the spiral, so the eye reads the
         // flow direction: in, not out. One between each pair of dots.
-        c.strokeStyle='rgba(191,250,255,.85)';c.lineWidth=2;
+        c.strokeStyle='rgba(255,209,102,.85)';c.lineWidth=2;
         for(const j of[2,10,18]){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r,k=v.radius*.1556,t=Math.atan2(Math.cos(a)*r-Math.sin(a)*k,-Math.sin(a)*r-Math.cos(a)*k);c.beginPath();c.moveTo(x+Math.cos(t+2.5)*8,y+Math.sin(t+2.5)*8);c.lineTo(x,y);c.lineTo(x+Math.cos(t-2.5)*8,y+Math.sin(t-2.5)*8);c.stroke();}
         c.textAlign='left';
       }
