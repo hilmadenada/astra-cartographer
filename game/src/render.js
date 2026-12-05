@@ -535,6 +535,10 @@ export function createRenderer(canvas){
           c.fillStyle='rgba(191,250,255,'+(55+i*8)/100+')';
           D(vp.x+Math.cos(0.6+i*0.9)*v.radius*(0.92-i*0.14),vp.y+Math.sin(0.6+i*0.9)*v.radius*(0.92-i*0.14),3.5+i*0.5);
         }
+        // Chevrons pointing in along the spiral, so the eye reads the
+        // flow direction: in, not out. One between each pair of dots.
+        c.strokeStyle='rgba(191,250,255,.85)';c.lineWidth=2;
+        for(const j of[2,10,18]){const a=.6+j*.225,r=v.radius*(.92-j*.035),x=vp.x+Math.cos(a)*r,y=vp.y+Math.sin(a)*r,k=v.radius*.1556,t=Math.atan2(Math.cos(a)*r-Math.sin(a)*k,-Math.sin(a)*r-Math.cos(a)*k);c.beginPath();c.moveTo(x+Math.cos(t+2.5)*8,y+Math.sin(t+2.5)*8);c.lineTo(x,y);c.lineTo(x+Math.cos(t-2.5)*8,y+Math.sin(t-2.5)*8);c.stroke();}
         c.textAlign='left';
       }
       c.textAlign='left';
