@@ -322,7 +322,7 @@ export function createRenderer(canvas){
     for(const r of s.beltRocks||[]){
       const pos=proj(s,r.x,r.y);
       if(pos.x<-12||pos.x>VIEW.width+12||pos.y<-12||pos.y>VIEW.height+12) continue;
-      c.fillStyle=r.shade>.7?'rgba(205, 214, 238, 0.8)':r.shade>.35?'rgba(140, 152, 178, 0.85)':'rgba(94, 104, 126, 0.9)';
+      c.fillStyle=r.shade>.7?'rgba(205, 214, 238, 0.9)':r.shade>.35?'rgba(140, 152, 178, 0.85)':'rgba(94, 104, 126, 0.9)';
       c.save();
       c.translate(pos.x,pos.y);
       c.rotate(r.rot);
