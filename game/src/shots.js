@@ -227,6 +227,9 @@ export function stageShot(name, world) {
       // Ore spilled from a wrecked escort, lying by the upper drone.
       const e0 = st.bossDrones[0];
       for (let k = 0; k < 2; k += 1) st.pickups.push({ x: e0.x + 44 + k * 17, y: e0.y + 12 + k * 16, vx: 0, vy: 0, value: 4, kind: 'ore' });
+      // The wreck the ore spilled from, lying under it: a dim cracked escort,
+      // so the gold reads as loot from a kill, not ambient ore.
+      st.wreck = { x: e0.x + 48, y: e0.y + 44 };
       // The gravity vortex shares the boss frame, lower-right of the boss,
       // clear of the laser, the boss ring and the side panel.
       st.vortex.x = tara.x + 320;

@@ -551,6 +551,25 @@ export function createRenderer(canvas){
         paintDrone(dp,d,'PENGAWAL',1.4);
       }
     }
+    if(s.wreck){
+      // A wrecked escort under its spilled ore: the dim cracked arrow is one
+      // of the PENGAWAL drones, dead — so the gold beside it reads as loot
+      // from the kill, not ambient ore.
+      const wp=proj(s,s.wreck.x,s.wreck.y);
+      c.save();
+      c.translate(wp.x,wp.y);
+      c.rotate(0.6);
+      c.scale(1.4,1.4);
+      c.fillStyle='rgba(255,107,107,.38)';
+      c.beginPath();
+      c.moveTo(15,0);c.lineTo(-11,-10);c.lineTo(-6,0);c.lineTo(-11,10);c.closePath();
+      c.fill();
+      c.strokeStyle='rgba(20,8,8,.75)';c.lineWidth=1.5;
+      c.beginPath();c.moveTo(-7,-7);c.lineTo(1,0);c.lineTo(-4,8);c.stroke();
+      c.restore();
+      c.fillStyle='rgba(120,120,130,.8)';
+      D(wp.x-18,wp.y+12,2);D(wp.x+16,wp.y-10,2);D(wp.x+20,wp.y+9,1.5);
+    }
     if(s.boss){
       const b=s.boss;
       const bp=proj(s,b.x,b.y);
