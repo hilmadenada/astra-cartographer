@@ -503,6 +503,26 @@ export function createRenderer(canvas){
       D(vp.x,vp.y,6);
       c.textAlign='center';
       T('✦ PUSARAN GRAVITASI',vp.x,vp.y-v.radius-42,F(700,11),'#9fe8f5');
+      if(v.sling){
+        // The slingshot path, staged only: a bright arc bending around the
+        // ship-facing rim, a speed streak outside it, an arrowhead flying off
+        // the south end, and the +12 DATA it pays — the mechanic reads in the
+        // still, not just through the label.
+        c.strokeStyle='#bffaff';c.lineWidth=3;
+        c.beginPath();c.arc(vp.x,vp.y,v.radius+42,Math.PI/2,Math.PI);c.stroke();
+        c.strokeStyle='rgba(191,250,255,.55)';c.lineWidth=2;
+        c.beginPath();c.arc(vp.x,vp.y,v.radius+58,Math.PI*.62,Math.PI*.9);c.stroke();
+        const ax=vp.x,ay=vp.y+v.radius+42,a=Math.PI/4;
+        c.fillStyle='#bffaff';
+        c.beginPath();
+        c.moveTo(ax+Math.cos(a)*14,ay+Math.sin(a)*14);
+        c.lineTo(ax+Math.cos(a+2.6)*10,ay+Math.sin(a+2.6)*10);
+        c.lineTo(ax+Math.cos(a-2.6)*10,ay+Math.sin(a-2.6)*10);
+        c.closePath();c.fill();
+        c.textAlign='center';
+        T('+12 DATA',vp.x-(v.radius+85)*.7071,vp.y+(v.radius+85)*.7071,F(800,11),'#bffaff');
+        c.textAlign='left';
+      }
       c.textAlign='left';
     }
     // One drone body for both fleets: the pirate drones in Seruni and the

@@ -234,6 +234,7 @@ export function stageShot(name, world) {
       // clear of the laser, the boss ring and the side panel.
       st.vortex.x = tara.x + 320;
       st.vortex.y = tara.y + 140;
+      st.vortex.sling = true; // show the slingshot path in the still
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2;
@@ -297,6 +298,7 @@ export function stageShot(name, world) {
       // side panel; the ore mote moves above it so it never hides inside it.
       world.state.vortex.x = ship.x + 360;
       world.state.vortex.y = ship.y + 60;
+      world.state.vortex.sling = true; // the slingshot reads in the survey frame too
       world.state.pickups.push({ x: ship.x + 380, y: ship.y - 140, vx: 0, vy: 0, value: 2, kind: 'ore' });
       // A small asteroid cluster in the frame's empty left third, so the survey
       // shot has rock to look at besides nebula wash (screen x 67–247).
