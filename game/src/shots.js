@@ -324,10 +324,14 @@ export function stageShot(name, world) {
         world.state.asteroids.push({ x: ship.x + dx, y: ship.y + dy, vx: 0, vy: 0, radius: r, spin: 0, rot: dx * 0.01, hasOre: r > 20, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
       }
       world.state.pickups.push({ x: ship.x + 225, y: ship.y - 115, vx: 0, vy: 0, value: 2, kind: 'ore' });
-      // The Old Station, posed in the frame's empty bottom-centre, clear of
-      // the beam, the vortex, Nara and the gate — the survey's new subject.
-      world.state.oldStation.x = ship.x + 130;
-      world.state.oldStation.y = ship.y + 140;
+      // The Old Station, posed docked to the ship and mid-salvage: the ship
+      // holds E within range, so the amber progress arc reads in the frame.
+      // (60, 80) keeps the station clear of the beam, the vortex, Nara and
+      // the gate; 100 px is inside the 110 px salvage range.
+      world.state.oldStation.x = ship.x + 60;
+      world.state.oldStation.y = ship.y + 80;
+      world.state.oldStation.progress = 0.5;
+      ship.angle = Math.atan2(80, 60); // face the station while salvaging
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
