@@ -10,7 +10,7 @@ Bounty: https://make.fun/bounty/best-space-exploration-game-20261204-1200
 `best-space-exploration-game-20261204-1200` · $175 prize pool, 50 paid places ·
 no entry fee · entries open 4 Dec 2026 19:00 WIB, close 7 Dec 2026 19:00 WIB.
 
-> Status: **repo live on GitHub — NOT submitted yet, nothing paid.**
+> Status: **submitted for round 1 on 5 Dec 2026 12:42 WIB (submission 01a244b9-ba39-73c0-bb0a-2d935fb126cf); round-2 improvements in progress.** Nothing paid yet.
 > The repo must be created after the competition opens (4 Dec 19:00 WIB); the
 > submit decision belongs to Tuan Hilma after an AI-judge evaluation (≥50% rule).
 
@@ -37,6 +37,7 @@ network requests: the game is static files only.
 | E | Start a scan (hold still near a planet; the beam needs low speed) |
 | Space / hold mouse | Fire the mining laser toward the cursor |
 | 1–4 | Buy an upgrade at Stasiun Surya (while docked): 1 Tangki Cadangan, 2 Perisai Lambung, 3 Laser Berat, 4 Pemindai Cepat |
+| U, then 5–7 | Open the Salvage Workshop (Bengkel Salvage) anywhere and forge mined ore into leveled upgrades: 5 Mesin Salvage, 6 Laser Salvage, 7 Lambung Salvage — 3 levels each |
 | 1–3 | Pick a difficulty on the title screen: 1 Mudah, 2 Normal, 3 Sulit |
 | R | Toggle Speedrun mode on the title screen (timed run vs par 5:00 / 7:00) |
 | T | Start today's Daily Challenge from the title screen (the same mission for everyone that day) |
