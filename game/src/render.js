@@ -217,6 +217,17 @@ export function createRenderer(canvas){
     g.addColorStop(1,PALETTE.space);
     c.fillStyle=g;
     c.fillRect(0,0,VIEW.width,VIEW.height);
+    // Seeded nebulae: soft clouds behind everything, slow parallax.
+    for(const n of s.nebulae||[]){
+      const nx=(n.x+200-cam.x*.05+s.time*n.drift)%(VIEW.width+200)-100;
+      const ny=(n.y+200-cam.y*.05)%(VIEW.height+200)-100;
+      const g2=c.createRadialGradient(nx,ny,10,nx,ny,n.r);
+      g2.addColorStop(0,'rgba('+n.c+', '+n.a+')');
+      g2.addColorStop(.45,'rgba('+n.c+', '+(n.a*.6)+')');
+      g2.addColorStop(1,'rgba('+n.c+', 0)');
+      c.fillStyle=g2;
+      c.fillRect(nx-n.r,ny-n.r,n.r*2,n.r*2);
+    }
     // Drifting dust: soft motes sliding slowly against the camera — depth in the void.
     for(const d of s.dust||[]){
       const x=wrap(d.x-cam.x*.1+s.time*d.drift,VIEW.width);
@@ -250,17 +261,6 @@ export function createRenderer(canvas){
       c.fillRect(x,y,st.size,st.size);
     }
     c.globalAlpha=1;
-    // Three far nebulae in different tints, pinned to the world for slow parallax.
-    const neb=[[0,0,260,'90, 60, 160',.20],[620,260,220,'30, 120, 130',.16],[1150,-140,200,'170, 60, 110',.13]];
-    for(const n of neb){
-      const nx=(700+n[0]-cam.x*.08)%(VIEW.width+600)-300;
-      const ny=(120+n[1]-cam.y*.08)%(VIEW.height+400)-200;
-      const g2=c.createRadialGradient(nx,ny,10,nx,ny,n[2]);
-      g2.addColorStop(0,'rgba('+n[3]+', '+n[4]+')');
-      g2.addColorStop(1,'rgba('+n[3]+', 0)');
-      c.fillStyle=g2;
-      c.fillRect(nx-n[2],ny-n[2],n[2]*2,n[2]*2);
-    }
     // Two far spiral galaxies: small bright cores with a faint tilted disc.
     const gal=[[1050,90,14],[240,400,10]];
     for(const q of gal){
