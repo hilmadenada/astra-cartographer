@@ -264,7 +264,7 @@ export function createRenderer(canvas){
       const x=wrap(st.x-cam.x*par,VIEW.width);
       const y=wrap(st.y-cam.y*par,VIEW.height);
       const tw=.55+.45*Math.sin(s.time*1.5+st.tw);
-      c.globalAlpha=tw*(.4+st.layer*.25);
+      c.globalAlpha=tw*(.5+st.layer*.25);
       c.fillStyle=st.layer===2?'#cfe0ff':'#ffffff';
       c.fillRect(x,y,st.size,st.size);
     }
