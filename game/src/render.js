@@ -575,25 +575,25 @@ export function createRenderer(canvas){
     if(s.comet){
       const cm=s.comet;
       const cp=proj(s,cm.x,cm.y);
-      const tail=90;
+      const tail=150;
       const tx=cp.x-Math.sign(cm.vx)*tail;
       const ty=cp.y-(cm.vy/Math.abs(cm.vx))*tail;
       const cg=c.createLinearGradient(cp.x,cp.y,tx,ty);
-      cg.addColorStop(0,'rgba(255, 217, 122, 0.9)');
+      cg.addColorStop(0,'rgba(255, 217, 122, 1)');
       cg.addColorStop(1,'rgba(255, 217, 122, 0)');
       c.strokeStyle=cg;
-      c.lineWidth=5;
+      c.lineWidth=7;
       c.beginPath();
       c.moveTo(cp.x,cp.y);
       c.lineTo(tx,ty);
       c.stroke();
-      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,26);
+      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,32);
       cg2.addColorStop(0,'rgba(255, 240, 180, 0.95)');
       cg2.addColorStop(.4,'rgba(255, 200, 90, 0.5)');
       cg2.addColorStop(1,'rgba(255, 200, 90, 0)');
       c.fillStyle=cg2;
       c.beginPath();
-      c.arc(cp.x,cp.y,26,0,TAU);
+      c.arc(cp.x,cp.y,32,0,TAU);
       c.fill();
       c.fillStyle='#fff6d8';
       c.beginPath();
@@ -1329,7 +1329,7 @@ export function createRenderer(canvas){
   }
 
   function veil(title,lines,accent){
-    c.fillStyle='rgba(3, 5, 14, 0.55)';
+    c.fillStyle='rgba(3, 5, 14, 0.40)';
     c.fillRect(0,0,VIEW.width,VIEW.height);
     c.textAlign='center';
     c.fillStyle=accent;
