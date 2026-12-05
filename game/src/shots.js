@@ -1,11 +1,10 @@
 // Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
 // from a fresh world, so the frame is what a real game looks like, same seed, same frame.
-import { BOSS, SHIP, STEP, UPGRADES } from './config.js';
+import { BOSS, BOSS_DRONES, DRONES, SHIP, STEP, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
 const START_SECONDS = 6;
-const SURVEY_SECONDS = 260;
 const END_LIMIT_SECONDS = 600;
 const SAMPLE = STEP;
 
@@ -211,6 +210,17 @@ export function stageShot(name, world) {
         vy: Math.sin(base + off) * BOSS.burstSpeed,
         life: 6,
       }));
+      // The Guardian's two escorts, posed at clear orbit angles so both read
+      // in the frame: upper-right of the diamond and directly below it. (The
+      // spent burst sits on the ship side, so no escort goes there.)
+      st.bossDrones = [
+        { angle: -0.6, hp: DRONES.hp, cooldown: 0, x: b.x + Math.cos(-0.6) * BOSS_DRONES.orbit, y: b.y + Math.sin(-0.6) * BOSS_DRONES.orbit },
+        { angle: 1.5, hp: DRONES.hp, cooldown: 0, x: b.x + Math.cos(1.5) * BOSS_DRONES.orbit, y: b.y + Math.sin(1.5) * BOSS_DRONES.orbit },
+      ];
+      // The gravity vortex shares the boss frame, lower-right of the boss,
+      // clear of the laser, the boss ring and the side panel.
+      st.vortex.x = tara.x + 320;
+      st.vortex.y = tara.y + 140;
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2;
@@ -246,29 +256,35 @@ export function stageShot(name, world) {
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
   }
   if (name === 'survey') {
-    // Play until three worlds are charted, then hold a scan on the next one so the frame
-    // shows the scan ring, a full log and real resource figures.
-    let scanned = 0;
-    for (let i = 0; i < SURVEY_SECONDS / SAMPLE; i += 1) {
+    // Play the real run into Kala and scan a world there, so the frame shows
+    // the survey beam in the second system — with the gravity vortex in it.
+    // (The old survey staged Laras in Seruni; the vortex lives in Kala, and
+    // one fixed vortex cannot appear in both frames, so the survey moved
+    // systems. The camera is not clamped in Kala, so the ship already
+    // renders mid-frame and the old +300 shift is gone.)
+    for (let i = 0; i < END_LIMIT_SECONDS / SAMPLE; i += 1) {
       const events = world.step(SAMPLE, autopilot(world), false);
       if (events & (EVENT_OVER | EVENT_WIN)) break;
-      scanned = world.discovered();
-      if (scanned >= 3 && world.state.scanning >= 0) {
-        // Let the scan run a little so the ring is clearly visible, then freeze the frame.
-        for (let j = 0; j < 2.5 / SAMPLE; j += 1) {
+      if (world.state.system === 'kala' && world.state.scanning >= 0) {
+        // Stop the ship, then hold 0.5 s so the ring draws: the ship arrives
+        // fast, and a fast ship never advances a scan — and the hold must
+        // stay under the 0.9 s scan (1.8 s halved by the scanner upgrade
+        // the autopilot owns), or the scan completes and the beam is gone.
+        world.state.ship.vx = 0;
+        world.state.ship.vy = 0;
+        for (let j = 0; j < 0.5 / SAMPLE; j += 1) {
           world.step(SAMPLE, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, false);
         }
         break;
       }
     }
-    // One ore mote in frame, ahead-right of the ship, so the bigger mote reads here too.
-    if (!world.state.over && !world.state.won) {
+    if (!world.state.over && !world.state.won && world.state.system === 'kala') {
       const ship = world.state.ship;
-      // Shift ship + scanned world right, so the beam fills the frame's middle.
-      ship.x += 300;
-      const p = world.state.planets[world.state.scanning];
-      if (p) p.x += 300;
-      world.state.pickups.push({ x: ship.x + 380, y: ship.y + 40, vx: 0, vy: 0, value: 2, kind: 'ore' });
+      // Pose the vortex ahead-right of the ship, clear of the beam and the
+      // side panel; the ore mote moves above it so it never hides inside it.
+      world.state.vortex.x = ship.x + 360;
+      world.state.vortex.y = ship.y + 60;
+      world.state.pickups.push({ x: ship.x + 380, y: ship.y - 140, vx: 0, vy: 0, value: 2, kind: 'ore' });
       // A small asteroid cluster in the frame's empty left third, so the survey
       // shot has rock to look at besides nebula wash (screen x 67–247).
       const cluster = [[-380, -90, 22], [-290, -40, 16], [-430, 70, 28], [-250, 110, 14], [-340, 150, 19]];

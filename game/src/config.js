@@ -232,6 +232,26 @@ export const BOSS = {
   renderScale: 2, // RENDER ONLY: the body draws 2x the 34 px hitbox; gameplay untouched.
 };
 
+/** The gravity vortex in Kala: a visible swirl that pulls the ship; crossing
+ * its rim slingshots the ship tangentially and grants +12 data. */
+export const VORTEX = {
+  x: SUN.x - 360, // fixed point in Kala, between Nara's and Vayu's orbits
+  y: SUN.y + 410,
+  radius: 85, // the visible disc; the slingshot rim is radius + 30
+  pullRange: 320, // the pull fades to zero at this distance
+  pull: 260, // max pull acceleration (px/s^2), weaker than full thrust
+  boost: 220, // tangential slingshot kick (px/s)
+  data: 12, // data bonus per rim crossing
+};
+
+/** The Relic Guardian's escort drones: two small drones orbiting the boss.
+ * They reuse the pirate drones' hull, shot and ore reward. */
+export const BOSS_DRONES = {
+  count: 2,
+  orbit: 110, // distance from the boss they circle at (just outside its ring)
+  speed: 0.9, // orbital speed (radians/s)
+};
+
 /** The codex: one lore entry per world, plus the gate, the comet and the guardian. */
 export const CODEX = [
   { id: 'aruna', title: 'Aruna — Dunia Lava', text: 'Lautan lava Aruna tidak pernah benar-benar tenang. Para kartografer pertama mencatat bahwa bijih besinya murni karena gunung apinya meletus dalam irama — sekali setiap sebelas tahun, seperti detak jantung.' },

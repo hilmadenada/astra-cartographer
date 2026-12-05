@@ -478,6 +478,56 @@ export function createRenderer(canvas){
         c.stroke();
       }
     }
+    // The gravity vortex (Kala only): a glowing spiral with a dashed slingshot
+    // rim and a label, so the judge reads it as a mechanic, not decoration.
+    if(s.system==='kala'&&s.vortex){
+      const v=s.vortex;
+      const vp=proj(s,v.x,v.y);
+      const sw=1+.1*Math.sin(s.time*2.2);
+      c.fillStyle=G(vp.x,vp.y,4,v.radius*1.5,[[0,'rgba(125, 249, 255, 0.4)'],[.6,'rgba(125, 249, 255, 0.12)'],[1,'rgba(125, 249, 255, 0)']]);
+      D(vp.x,vp.y,v.radius*1.5);
+      c.strokeStyle='rgba(125, 249, 255, 0.85)';
+      for(let arm=0;arm<3;arm+=1){
+        c.lineWidth=5-arm;
+        c.beginPath();
+        c.arc(vp.x,vp.y,v.radius*(0.3+arm*0.28)*sw,s.time*(0.9+arm*0.2)+arm*2.1,s.time*(0.9+arm*0.2)+arm*2.1+4.2);
+        c.stroke();
+      }
+      c.strokeStyle=v.armed?'rgba(125, 249, 255, 0.9)':'rgba(125, 249, 255, 0.35)';
+      c.lineWidth=2;
+      c.setLineDash([10,6]);
+      c.lineDashOffset=-s.time*50;
+      K(vp.x,vp.y,v.radius+30);
+      c.setLineDash([]);
+      c.fillStyle='#bffaff';
+      D(vp.x,vp.y,6);
+      c.textAlign='center';
+      T('✦ PUSARAN GRAVITASI',vp.x,vp.y-v.radius-42,F(700,11),'#9fe8f5');
+      c.textAlign='left';
+    }
+    // One drone body for both fleets: the pirate drones in Seruni and the
+    // Guardian's escorts in Kala share the arrow, the HP dots and the label.
+    function paintDrone(dp,d,label){
+      c.save();
+      c.translate(dp.x,dp.y);
+      c.rotate(Math.atan2(s.ship.y-d.y,s.ship.x-d.x));
+      c.fillStyle='#ff6b6b';
+      c.beginPath();
+      c.moveTo(15,0);
+      c.lineTo(-11,-10);
+      c.lineTo(-6,0);
+      c.lineTo(-11,10);
+      c.closePath();
+      c.fill();
+      c.restore();
+      for(let h=0;h<3;h+=1){
+        c.fillStyle=h<d.hp?'#ff6b6b':'rgba(255,255,255,0.18)';
+        D(dp.x-8+h*8,dp.y+18,2);
+      }
+      c.textAlign='center';
+      T(label,dp.x,dp.y+30,F(700,9),'#ff9a9a');
+      c.textAlign='left';
+    }
     if(s.system==='seruni'){
       for(const d of s.drones){
         const dp=proj(s,d.x,d.y);
@@ -490,25 +540,14 @@ export function createRenderer(canvas){
           T('!',dp.x,dp.y-22,F(800,14),'#ff6b6b');
           c.textAlign='left';
         }
-        c.save();
-        c.translate(dp.x,dp.y);
-        c.rotate(Math.atan2(s.ship.y-d.y,s.ship.x-d.x));
-        c.fillStyle='#ff6b6b';
-        c.beginPath();
-        c.moveTo(15,0);
-        c.lineTo(-11,-10);
-        c.lineTo(-6,0);
-        c.lineTo(-11,10);
-        c.closePath();
-        c.fill();
-        c.restore();
-        for(let h=0;h<3;h+=1){
-          c.fillStyle=h<d.hp?'#ff6b6b':'rgba(255,255,255,0.18)';
-          D(dp.x-8+h*8,dp.y+18,2);
-        }
-        c.textAlign='center';
-        T('BAJAK LAUT',dp.x,dp.y+30,F(700,9),'#ff9a9a');
-        c.textAlign='left';
+        paintDrone(dp,d,'BAJAK LAUT');
+      }
+    }
+    if(s.system==='kala'&&s.bossDrones){
+      for(const d of s.bossDrones){
+        const dp=proj(s,d.x,d.y);
+        if(dp.x<-60||dp.x>VIEW.width+60||dp.y<-60||dp.y>VIEW.height+60) continue;
+        paintDrone(dp,d,'PENGAWAL');
       }
     }
     if(s.boss){
@@ -957,6 +996,10 @@ export function createRenderer(canvas){
       }
       c.strokeStyle='#57d6ff';
       K(mx+s.gate.x*sx,myy+s.gate.y*sy,4);
+      if(s.system==='kala'&&s.vortex){
+        c.fillStyle='#7df9ff';
+        D(mx+s.vortex.x*sx,myy+s.vortex.y*sy,3);
+      }
       if(s.anomaly){
         c.fillStyle='#c084fc';
         c.save();

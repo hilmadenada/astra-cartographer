@@ -1,13 +1,13 @@
 // Seruni system, rewritten compact: one ship, seven chartable worlds in Seruni
 // plus three in Kala past the warp gate, belt, station, drones and the Relic
 // Guardian. Fixed 1/60 s steps; the renderer only paints what lives here.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, WORLD, START } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
 
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 
 // Seeded surface texture per world kind, own generator per world — never the
@@ -53,6 +53,7 @@ export function createWorld(random, opts = {}) {
     s.gate = { ...GATE };
     s.warpFlash = 0;
     s.trail = []; s.bossShots = []; s.boss = null; s.bossDefeated = false; s.bossHintShown = false;
+    s.vortex = { ...VORTEX, armed: true }; s.bossDrones = [];
     s.codex = {};
     s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, thrusting: false };
     s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.moteTimer = 5;
@@ -100,6 +101,16 @@ export function createWorld(random, opts = {}) {
     if (!p) return;
     const a = r(0, TAU);
     s.drones.push({ x: p.x + cos(a) * 150, y: p.y + sin(a) * 150, vx: 0, vy: 0, home, hp: DRONES.hp, cooldown: 0, aggro: false, warned: false, orbit: r(0, TAU) });
+  }
+
+  // The Guardian's escorts: two drones orbiting the boss, spawned when it wakes.
+  function spawnBossDrones() {
+    const b = s.boss;
+    s.bossDrones = [];
+    for (let k = 0; k < BOSS_DRONES.count; k++) {
+      const angle = k * Math.PI + 0.6;
+      s.bossDrones.push({ angle, hp: DRONES.hp, cooldown: 0, x: b.x + cos(angle) * BOSS_DRONES.orbit, y: b.y + sin(angle) * BOSS_DRONES.orbit });
+    }
   }
 
   function log(text) {
@@ -263,6 +274,26 @@ export function createWorld(random, opts = {}) {
           }
         }
       }
+      if (!dead && s.bossDrones.length) {
+        for (let j = s.bossDrones.length - 1; j >= 0; j--) {
+          const d = s.bossDrones[j];
+          if (segHitsCircle(px, py, l.x, l.y, d.x, d.y, 20)) {
+            dead = true;
+            d.hp -= 1;
+            burst(d.x, d.y, '#ff6b6b', 10, 140);
+            sparks(l.x, l.y, '#aefcff');
+            if (d.hp <= 0) {
+              burst(d.x, d.y, '#ff6b6b', 26, 240);
+              s.shake = max(s.shake, 0.3);
+              for (let k = 0; k < 2; k++) s.pickups.push({ x: d.x + r(-14, 14), y: d.y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: ASTEROID.oreValue, kind: 'ore' });
+              s.bossDrones.splice(j, 1);
+              events |= EVENT_DRONE;
+              log('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.');
+            }
+            break;
+          }
+        }
+      }
       if (!dead && s.boss) {
         const b = s.boss;
         if (segHitsCircle(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) {
@@ -278,6 +309,7 @@ export function createWorld(random, opts = {}) {
             s.bossDefeated = true;
             s.boss = null;
             s.bossShots = [];
+            s.bossDrones = [];
             events |= EVENT_BOSS_DEFEAT;
             log(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`);
           }
@@ -505,6 +537,25 @@ export function createWorld(random, opts = {}) {
       unlockCodex('gate');
       log(toKala ? '✦ GERBANG WARP — memasuki Sistem Kala! Tiga dunia baru menanti dipetakan.' : '✦ GERBANG WARP — kembali ke Sistem Seruni.');
     }
+    // Gravity vortex (Kala only): pulls the ship; crossing its rim slingshots
+    // the ship tangentially and grants bonus data.
+    if (s.system === 'kala' && s.vortex) {
+      const v = s.vortex, dx = v.x - sh.x, dy = v.y - sh.y, vd = hypot(dx, dy) || 1;
+      if (vd < VORTEX.pullRange && vd > v.radius * 0.4) {
+        const pull = VORTEX.pull * (1 - vd / VORTEX.pullRange);
+        sh.vx += dx / vd * pull * dt; sh.vy += dy / vd * pull * dt;
+      }
+      if (vd < v.radius + 30) {
+        if (v.armed) {
+          v.armed = false;
+          sh.vx += -dy / vd * VORTEX.boost; sh.vy += dx / vd * VORTEX.boost;
+          sh.data += VORTEX.data;
+          burst(v.x, v.y, '#7df9ff', 20, 200);
+          events |= EVENT_VORTEX;
+          log(`Pusaran Gravitasi! Slingshot +${VORTEX.data} data.`);
+        }
+      } else if (vd > VORTEX.pullRange) v.armed = true;
+    }
     // Pirate drones: they hunt near Bima and Mahesa, and only in Seruni.
     if (s.system === 'seruni') {
       for (let i = s.drones.length - 1; i >= 0; i--) {
@@ -552,6 +603,7 @@ export function createWorld(random, opts = {}) {
         const dTara = hypot(sh.x - tara.x, sh.y - tara.y);
         if (dTara < BOSS.awakenRange) {
           s.boss = { x: tara.x + BOSS.orbit, y: tara.y, angle: 0, hp: BOSS.hp, phase: 1, mode: 'orbit', timer: 1.5, telegraph: 0, aimX: 0, aimY: 0, vulnerable: false };
+          spawnBossDrones();
           events |= EVENT_BOSS;
           unlockCodex('guardian');
           log('👑 PENJAGA RELIK terbangun! Ia menjaga cincin Tara — kalahkan dengan laser!');
@@ -587,6 +639,28 @@ export function createWorld(random, opts = {}) {
           b.y = tara.y + sin(b.angle) * BOSS.orbit;
           b.timer -= dt;
           if (b.timer <= 0) { b.mode = 'telegraph'; b.telegraph = BOSS.aimTelegraph; b.aimX = sh.x; b.aimY = sh.y; }
+        }
+      }
+      // The Guardian's escorts orbit it and shoot at close range (same shot as
+      // the pirate drones: -6 hull, 1.5 s cooldown). They never respawn.
+      if (b) {
+        for (let i = s.bossDrones.length - 1; i >= 0; i--) {
+          const d = s.bossDrones[i];
+          d.angle += BOSS_DRONES.speed * dt;
+          d.x = b.x + cos(d.angle) * BOSS_DRONES.orbit;
+          d.y = b.y + sin(d.angle) * BOSS_DRONES.orbit;
+          if (d.cooldown > 0) d.cooldown -= dt;
+          const dd = hypot(sh.x - d.x, sh.y - d.y);
+          if (dd < DRONES.hitRange && d.cooldown <= 0 && sh.invulnerable <= 0) {
+            d.cooldown = DRONES.cooldown;
+            sh.hull -= DRONES.damage;
+            sh.invulnerable = 0.8;
+            s.shake = max(s.shake, 0.4);
+            burst(sh.x, sh.y, '#ff6b6b', 12, 180);
+            events |= EVENT_DRONE_HIT;
+            log(`Drone pengawal menembak! Lambung -${DRONES.damage}.`);
+            if (sh.hull <= 0) { burst(sh.x, sh.y, '#ff6b6b', 40, 300); return over('boss', 'Kapal dihancurkan oleh Penjaga Relik.'); }
+          }
         }
       }
       for (let i = s.bossShots.length - 1; i >= 0; i--) {

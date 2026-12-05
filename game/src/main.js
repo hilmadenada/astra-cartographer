@@ -8,7 +8,7 @@
 import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE } from './config.js';
 import { dailyBest, dailyBrief, dailyClock, dailyComplete, dailyCountdown, dailyGoalText, dailyKey, dailyMarkDone, dailyProgress, dailySaveBest, dailyStreak, dailySummary } from './daily.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_WARP, EVENT_WIN } from './world.js';
+import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SCAN, EVENT_VORTEX, EVENT_WARP, EVENT_WIN } from './world.js';
 import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_CRAFT, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
@@ -428,6 +428,7 @@ function runGame() {
     if (events & EVENT_FUEL_LOW) audio.fuelLow();
     if (events & EVENT_BUY) { audio.buy(); announce('Upgrade terpasang!'); }
     if (events & EVENT_COMET) { audio.comet(); announce('Komet Emas ditangkap!'); }
+    if (events & EVENT_VORTEX) { audio.comet(); announce('Pusaran Gravitasi! Slingshot +12 data.'); }
     if (events & EVENT_ANOMALY) { audio.anomaly(); announce('Anomali diselesaikan! Bonus masuk.'); }
     if (events & EVENT_WARP) { audio.comet(); announce(`Gerbang Warp! Memasuki Sistem ${world.state.systemName}.`); }
     if (events & EVENT_DRONE) { audio.breakRock(); announce('Drone bajak laut hancur! +8 bijih.'); }
