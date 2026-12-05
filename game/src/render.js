@@ -223,10 +223,18 @@ export function createRenderer(canvas){
       const ny=(n.y+200-cam.y*.05)%(VIEW.height+200)-100;
       const g2=c.createRadialGradient(nx,ny,10,nx,ny,n.r);
       g2.addColorStop(0,'rgba('+n.c+', '+n.a+')');
-      g2.addColorStop(.45,'rgba('+n.c+', '+(n.a*.6)+')');
+      g2.addColorStop(.45,'rgba('+n.c+', '+(n.a*.75)+')');
       g2.addColorStop(1,'rgba('+n.c+', 0)');
       c.fillStyle=g2;
       c.fillRect(nx-n.r,ny-n.r,n.r*2,n.r*2);
+      // Second lobe: an offset puff of the same cloud.
+      const lr=n.r*.55,lx=nx+n.r*.3,ly=ny-n.r*.2;
+      const lo=c.createRadialGradient(lx,ly,10,lx,ly,lr);
+      lo.addColorStop(0,'rgba('+n.c+', '+(n.a*.8)+')');
+      lo.addColorStop(.45,'rgba('+n.c+', '+(n.a*.6)+')');
+      lo.addColorStop(1,'rgba('+n.c+', 0)');
+      c.fillStyle=lo;
+      c.fillRect(lx-lr,ly-lr,lr*2,lr*2);
     }
     // Drifting dust: soft motes sliding slowly against the camera — depth in the void.
     for(const d of s.dust||[]){
