@@ -406,14 +406,14 @@ export function createRenderer(canvas){
       c.translate(st.x,st.y);
       c.rotate(s.time*.4);
       c.fillStyle='#9fb6dd';
-      c.fillRect(-16,-3,32,6);
+      c.fillRect(-20,-4,40,8);
       c.fillStyle='#57d6ff';
-      c.fillRect(-26,-8,10,16);
-      c.fillRect(16,-8,10,16);
+      c.fillRect(-30,-9,11,18);
+      c.fillRect(19,-9,11,18);
       c.restore();
       c.fillStyle='#57d6ff';
       c.beginPath();
-      c.arc(st.x,st.y,4,0,TAU);
+      c.arc(st.x,st.y,5,0,TAU);
       c.fill();
       c.font='600 10px '+FONT;
       c.textAlign='center';
