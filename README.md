@@ -63,9 +63,7 @@ LANJUTKAN [C] when a checkpoint exists. **Music:** a generative ambient
 loop starts on your first input — a bright track in Seruni, a darker one in
 Kala, switching on warp; M mutes everything. **First run:** a guide
 overlay explains the goal and controls; Space / click dismisses it.
-**Final boss:** "Penjaga Relik" guards Tara (Kala) — 9 hp in 3 phases with
-telegraphed attacks; hits during a telegraph deal double damage; defeating it
-grants +200 score and the true ending. **Codex:** K opens 13 lore entries
+**Codex:** K opens 13 lore entries
 (one per world, plus the warp gate, the comet and the guardian) that unlock as
 you play. **Speedrun:** R on the title screen starts a timed run — the win
 screen shows your time against the par times (Seruni 5:00, total 7:00) and
