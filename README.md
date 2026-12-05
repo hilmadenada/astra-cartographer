@@ -4,7 +4,7 @@
 `best-space-exploration-game-20261204-1200` · $175 prize pool, 50 paid places ·
 no entry fee · entries open 4 Dec 2026 19:00 WIB, close 7 Dec 2026 19:00 WIB.
 
-> Status: **local build only — NOT submitted, no repo created, nothing paid.**
+> Status: **repo live on GitHub — NOT submitted yet, nothing paid.**
 > The repo must be created after the competition opens (4 Dec 19:00 WIB); the
 > submit decision belongs to Tuan Hilma after an AI-judge evaluation (≥50% rule).
 
