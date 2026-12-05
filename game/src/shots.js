@@ -181,7 +181,7 @@ export function stageShot(name, world) {
       scanned = world.discovered();
       if (scanned >= 3 && world.state.scanning >= 0) {
         // Let the scan run a little so the ring is clearly visible, then freeze the frame.
-        for (let j = 0; j < 1.0 / SAMPLE; j += 1) {
+        for (let j = 0; j < 2.5 / SAMPLE; j += 1) {
           world.step(SAMPLE, { thrust: { x: 0, y: 0 }, firing: false, fireAt: null, scan: false, click: null }, false);
         }
         break;
@@ -190,7 +190,7 @@ export function stageShot(name, world) {
     // One ore mote in frame, ahead-right of the ship, so the bigger mote reads here too.
     if (!world.state.over && !world.state.won) {
       const ship = world.state.ship;
-      world.state.pickups.push({ x: ship.x + 300, y: ship.y - 120, vx: 0, vy: 0, value: 2, kind: 'ore' });
+      world.state.pickups.push({ x: ship.x + 380, y: ship.y + 40, vx: 0, vy: 0, value: 2, kind: 'ore' });
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }

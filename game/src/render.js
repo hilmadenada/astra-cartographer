@@ -475,13 +475,13 @@ export function createRenderer(canvas){
       // Scan ring while a scan runs.
       if(s.scanning>=0&&s.planets[s.scanning]===p){
         c.strokeStyle=PALETTE.accent;
-        c.lineWidth=6;
+        c.lineWidth=9;
         c.beginPath();
         c.arc(pos.x,pos.y,p.size+14,-TAU/4,-TAU/4+TAU*p.scanProgress);
         c.stroke();
-        c.strokeStyle='rgba(87, 214, 255, 0.6)';
-        c.lineWidth=1.5;
-        c.setLineDash([6,5]);
+        c.strokeStyle='rgba(87, 214, 255, 0.9)';
+        c.lineWidth=3;
+        c.setLineDash([10,4]);
         c.beginPath();
         c.arc(pos.x,pos.y,p.size+24,0,TAU);
         c.stroke();
@@ -809,11 +809,11 @@ export function createRenderer(canvas){
       const ship0=s.ship;
       const sp0=proj(s,ship0.x,ship0.y);
       c.save();
-      c.strokeStyle='rgba(87, 214, 255, 0.95)';
-      c.lineWidth=4;
+      c.strokeStyle='rgba(87, 214, 255, 1)';
+      c.lineWidth=10;
       c.shadowColor='#57d6ff';
-      c.shadowBlur=18;
-      c.setLineDash([10,6]);
+      c.shadowBlur=36;
+      c.setLineDash([18,4]);
       c.lineDashOffset=-s.time*60;
       c.beginPath();
       c.moveTo(sp0.x,sp0.y);
