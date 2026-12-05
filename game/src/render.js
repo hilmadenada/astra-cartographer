@@ -313,7 +313,7 @@ export function createRenderer(canvas){
     jy=sh*sh*11*Math.sin(s.time*39+1.7);
     // The belt band: a faint ring where the rocks live.
     const bc=proj(s,SUN.x,SUN.y);
-    c.strokeStyle='rgba(160, 180, 220, 0.12)';
+    c.strokeStyle='rgba(160, 180, 220, 0.18)';
     c.lineWidth=500;
     c.beginPath();
     c.arc(bc.x,bc.y,1030,0,TAU);
@@ -440,7 +440,7 @@ export function createRenderer(canvas){
         c.restore();
       }
       // Atmosphere halo tinted in the world's own colour — stronger on ice and ocean worlds.
-      const haloA=p.kind==='ice'||p.kind==='ocean'?.18:.10;
+      const haloA=p.kind==='ice'||p.kind==='ocean'?.18:.1;
       const halo=c.createRadialGradient(pos.x,pos.y,p.size*.9,pos.x,pos.y,p.size*1.45);
       halo.addColorStop(0,'rgba(255,255,255,0)');
       halo.addColorStop(.75,withA(p.color,haloA));
@@ -474,11 +474,11 @@ export function createRenderer(canvas){
       // Scan ring while a scan runs.
       if(s.scanning>=0&&s.planets[s.scanning]===p){
         c.strokeStyle=PALETTE.accent;
-        c.lineWidth=4;
+        c.lineWidth=6;
         c.beginPath();
         c.arc(pos.x,pos.y,p.size+14,-TAU/4,-TAU/4+TAU*p.scanProgress);
         c.stroke();
-        c.strokeStyle='rgba(87, 214, 255, 0.45)';
+        c.strokeStyle='rgba(87, 214, 255, 0.6)';
         c.lineWidth=1.5;
         c.setLineDash([6,5]);
         c.beginPath();
@@ -583,7 +583,7 @@ export function createRenderer(canvas){
     if(s.comet){
       const cm=s.comet;
       const cp=proj(s,cm.x,cm.y);
-      const tail=150;
+      const tail=200;
       const tx=cp.x-Math.sign(cm.vx)*tail;
       const ty=cp.y-(cm.vy/Math.abs(cm.vx))*tail;
       const cg=c.createLinearGradient(cp.x,cp.y,tx,ty);
@@ -595,13 +595,13 @@ export function createRenderer(canvas){
       c.moveTo(cp.x,cp.y);
       c.lineTo(tx,ty);
       c.stroke();
-      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,32);
+      const cg2=c.createRadialGradient(cp.x,cp.y,2,cp.x,cp.y,40);
       cg2.addColorStop(0,'rgba(255, 240, 180, 0.95)');
       cg2.addColorStop(.4,'rgba(255, 200, 90, 0.5)');
       cg2.addColorStop(1,'rgba(255, 200, 90, 0)');
       c.fillStyle=cg2;
       c.beginPath();
-      c.arc(cp.x,cp.y,32,0,TAU);
+      c.arc(cp.x,cp.y,40,0,TAU);
       c.fill();
       c.fillStyle='#fff6d8';
       c.beginPath();
@@ -808,10 +808,10 @@ export function createRenderer(canvas){
       const ship0=s.ship;
       const sp0=proj(s,ship0.x,ship0.y);
       c.save();
-      c.strokeStyle='rgba(87, 214, 255, 0.85)';
-      c.lineWidth=2.5;
+      c.strokeStyle='rgba(87, 214, 255, 0.95)';
+      c.lineWidth=4;
       c.shadowColor='#57d6ff';
-      c.shadowBlur=10;
+      c.shadowBlur=18;
       c.setLineDash([10,6]);
       c.lineDashOffset=-s.time*60;
       c.beginPath();
