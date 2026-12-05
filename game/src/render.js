@@ -707,6 +707,8 @@ export function createRenderer(canvas){
       const bp=proj(s,b.x,b.y);
       // Render-only scale: the body reads twice as big as the 34 px hitbox.
       const rs=BOSS.renderScale, vr=BOSS.radius*rs;
+      // From phase 2 on the Guardian is enraged: cracked, red-glowing body.
+      const enraged=b.phase>=2;
       // Telegraph: a dashed aim line to the locked shot spot.
       if(b.mode==='telegraph'){
         const ap=proj(s,b.aimX,b.aimY);
@@ -728,7 +730,7 @@ export function createRenderer(canvas){
       c.save();
       c.translate(bp.x,bp.y);
       c.rotate(s.time*.6);
-      c.strokeStyle='rgba(255, 209, 102, 0.7)';
+      c.strokeStyle=enraged?'rgba(255, 107, 107, 0.8)':'rgba(255, 209, 102, 0.7)';
       c.lineWidth=2;
       c.setLineDash([12,8]);
       c.beginPath();
@@ -741,9 +743,10 @@ export function createRenderer(canvas){
       c.translate(bp.x,bp.y);
       c.rotate(Math.atan2(s.ship.y-b.y,s.ship.x-b.x));
       const body=c.createLinearGradient(-vr,0,vr,0);
-      body.addColorStop(0,'#8a6a1a');
-      body.addColorStop(.5,'#ffd166');
-      body.addColorStop(1,'#8a6a1a');
+      const g0=enraged?'#7a1f16':'#8a6a1a',g1=enraged?'#ff5a4e':'#ffd166';
+      body.addColorStop(0,g0);
+      body.addColorStop(.5,g1);
+      body.addColorStop(1,g0);
       c.fillStyle=body;
       c.beginPath();
       c.moveTo(vr,0);
@@ -755,6 +758,17 @@ export function createRenderer(canvas){
       c.strokeStyle='rgba(255, 240, 180, 0.8)';
       c.lineWidth=1.5;
       c.stroke();
+      // A jagged crack across the enraged body.
+      if(enraged){
+        c.strokeStyle='rgba(60, 8, 4, 0.85)';
+        c.lineWidth=2;
+        c.beginPath();
+        c.moveTo(-vr*.6,-vr*.2);
+        c.lineTo(-vr*.1,vr*.2);
+        c.lineTo(vr*.3,-vr*.3);
+        c.lineTo(vr*.6,vr*.1);
+        c.stroke();
+      }
       c.restore();
       // Core: dim while armoured, blazing while it telegraphs (the weak point).
       const coreGlow=b.vulnerable?.95:.45;
@@ -783,7 +797,7 @@ export function createRenderer(canvas){
       }
       c.font='800 11px '+FONT;
       c.textAlign='center';
-      c.fillStyle='#ffd166';
+      c.fillStyle=enraged?'#ff8a80':'#ffd166';
       c.fillText('👑 PENJAGA RELIK · FASE '+b.phase,bp.x,by-6);
       c.textAlign='left';
     }
@@ -1252,7 +1266,8 @@ export function createRenderer(canvas){
     }
     }
 
-    // The minimap.
+    // The minimap — folded in the boss frame (s.mapCollapsed), like the log.
+    if(!s.mapCollapsed){
     const my=VIEW.height-158;
     c.fillStyle=PALETTE.gold;
     c.font='800 11px '+FONT;
@@ -1306,6 +1321,7 @@ export function createRenderer(canvas){
     // Camera box on the minimap.
     c.strokeStyle='rgba(87, 214, 255, 0.5)';
     c.strokeRect(mx+s.camera.x*sx,myy+s.camera.y*sy,SIDE_X*sx,VIEW.height*sy);
+    }
   }
 
   function paintKeys(s){

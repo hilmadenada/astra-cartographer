@@ -171,8 +171,8 @@ export function stageShot(name, world) {
       b.x = tara.x + BOSS.orbit + 20;
       b.y = tara.y;
       b.angle = 0;
-      b.hp = 7; // two hits in: the HP bar shows the fight underway
-      b.phase = 1;
+      b.hp = 3; // six hits in: the final phase shows, HP bar 3/9
+      b.phase = 3;
       // Telegraph: core exposed, dashed aim line locked on the ship.
       b.mode = 'telegraph';
       b.telegraph = BOSS.aimTelegraph;
@@ -228,6 +228,7 @@ export function stageShot(name, world) {
       ship.craft.engine = 1;
       st.craftOpen = true;
       st.logCollapsed = true; // fold the log in the boss frame: workshop + mission breathe
+      st.mapCollapsed = true; // fold the map in the boss frame too
     }
     const over = world.state.over;
     return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
