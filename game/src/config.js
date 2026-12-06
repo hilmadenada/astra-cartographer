@@ -64,8 +64,9 @@ export const UPGRADES = [
   { key: '4', id: 'scanner', name: 'Pemindai Cepat',  cost: 10, desc: 'Pindai 2× lebih cepat' },
 ];
 
-/** The golden comet: a rare bonus crossing the system. Fly through it for data + ore. */
-export const COMET = { interval: 50, speed: 300, rewardData: 15, rewardOre: 10, collectRadius: 52 };
+/** The golden comet: a rare bonus crossing the system. Fly through it for data + ore.
+ * Its tail sheds +2 ore fragments every 0.7 s — chase them before they fade in 8 s. */
+export const COMET = { interval: 50, speed: 300, rewardData: 15, rewardOre: 10, collectRadius: 52, fragOre: 2, fragEvery: 0.7, fragLife: 8 };
 
 /** Side-mission anomalies: one appears about every 45 s, stays ~40 s, then fades. */
 export const ANOMALY = {

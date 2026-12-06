@@ -1,5 +1,5 @@
 // Shot scenes (?shot=...): the autopilot flies the real rules to pose each frame.
-import { ANOMALY, BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, SUN, UPGRADES } from './config.js';
+import { ANOMALY, BOSS, BOSS_DRONES, COMET, DRONES, FLARE, SHIP, STEP, SUN, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
@@ -236,6 +236,11 @@ export function stageShot(name, world) {
       state.relay.x = state.camera.x + 880;
       state.relay.y = state.camera.y + 130;
       state.relay.staged = !0;
+      // Golden comet crossing mid-frame with a trail of ore fragments
+      // behind it (clear of the boss, vortex, ship, and the three wrecks).
+      state.pickups = state.pickups.filter((p) => p.kind !== 'frag');
+      state.comet = { x: state.camera.x + 400, y: state.camera.y + 240, vx: COMET.speed, vy: 0, drop: COMET.fragEvery };
+      for (let k = 0; k < 4; k++) state.pickups.push({ x: state.comet.x - 50 - k * 40, y: state.comet.y + (k % 2 ? 8 : -8), vx: 0, vy: 0, value: COMET.fragOre, kind: 'frag', life: COMET.fragLife });
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k++) {
         const ang = (k / 8) * Math.PI * 2;
