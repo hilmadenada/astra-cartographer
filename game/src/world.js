@@ -4,7 +4,7 @@ import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function tf(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -371,13 +371,15 @@ export function createWorld(rn, opts = {}) {
   }
   for (let i = s.pickups.length - 1; i >= 0; i--) {
    const p = s.pickups[i];
+   if (p.life !== undefined && (p.life -= dt) <= 0) { s.pickups.splice(i, 1); continue; }
    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.vy *= 0.98;
    const d = ds(p);
    if (d < ORE_PICKUP.magnet) { p.vx += (sh.x - p.x) / (d || 1) * 300 * dt; p.vy += (sh.y - p.y) / (d || 1) * 300 * dt; }
    if (d < ORE_PICKUP.collect) {
-    if (p.kind === 'ore') { sh.ore += p.value; lg(`+${p.value} bijih bijih.`); }
+    if (p.kind !== 'fuel') { sh.ore += p.value; lg(`+${p.value} bijih bijih.`); }
     else { sh.fuel = min(sh.fuelMax, sh.fuel + p.value); fW = sh.fuel <= FUEL.lowWarning; lg(`+${p.value} bahan bakar dari tangki hanyut.`); }
     events |= EVENT_PICKUP;
+    if (p.kind === 'frag') events |= EVENT_FRAG;
     sk(p.x, p.y, '#ffc857', 5);
     s.pickups.splice(i, 1);
    }
@@ -409,12 +411,20 @@ export function createWorld(rn, opts = {}) {
    s.cometTimer -= dt;
    if (s.cometTimer <= 0) {
     const a = r(0, TAU), fL = rn() < 0.5;
-    s.comet = { x: fL ? 80 : WORLD.width - 80, y: SUN.y + sin(a) * 700, vx: (fL ? 1 : -1) * COMET.speed, vy: cos(a) * 90 };
+    s.comet = { x: fL ? 80 : WORLD.width - 80, y: SUN.y + sin(a) * 700, vx: (fL ? 1 : -1) * COMET.speed, vy: cos(a) * 90, drop: 0 };
     lg('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
    }
   } else {
    const c = s.comet;
    c.x += c.vx * dt; c.y += c.vy * dt;
+   // Ekor Komet: the tail sheds a +2 ore fragment every 0.7 s; each fades in 8 s.
+   // The scatter is a pure function of the comet's x (no RNG), so the
+   // deterministic end drive keeps its 1905 score.
+   c.drop = (c.drop || 0) - dt;
+   if (c.drop <= 0) {
+    c.drop = COMET.fragEvery;
+    s.pickups.push({ x: c.x - sign(c.vx) * 30, y: c.y + sin(c.x * 0.05) * 6, vx: -c.vx * 0.06, vy: cos(c.x * 0.03) * 8, value: max(1, round(COMET.fragOre * df.cometMult)), kind: 'frag', life: COMET.fragLife });
+   }
    if (rn() < 0.5) s.particles.push({ x: c.x - sign(c.vx) * 14, y: c.y + r(-8, 8), vx: -c.vx * 0.1, vy: r(-10, 10), life: 0.7, max: 0.7, color: '#ffd97a', size: 2.5 });
    const cd = ds(c);
    if (cd < COMET.collectRadius) {

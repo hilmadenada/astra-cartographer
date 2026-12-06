@@ -496,7 +496,12 @@ export function createRenderer(canvas){
   for(const K0 of s.pickups){
     const KP=proj(K0.x,K0.y);
     const bb=SN(tm*5+K0.x)*2;
-    if(K0.kind==='ore'){
+    if(K0.kind==='frag'){
+      GL(KP.x,KP.y+bb,2,14,[[0,'rgba(255,233,168,.9)'],[1,'rgba(255,233,168,0)']],14);
+      RT(KP.x,KP.y+bb,PI/4,0,()=>{
+      FR('#ffe9a8',-6,-6,12,12);
+      });
+    }else if(K0.kind==='ore'){
       RT(KP.x,KP.y+bb,PI/4,0,()=>{
       FR(GD,-5,-5,10,10);
       });
