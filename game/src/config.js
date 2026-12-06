@@ -254,6 +254,10 @@ export const VORTEX = {
   data: 12, // data bonus per rim crossing
 };
 
+/** The Asteroid Storm in Kala: a drifting rock field inside a red warning
+ * ring. Flying through it batters the hull; the Relic Shield absorbs one hit. */
+export const ASTORM = { x: SUN.x - 900, y: SUN.y + 620, radius: 110, damage: 8, rocks: 9 };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {

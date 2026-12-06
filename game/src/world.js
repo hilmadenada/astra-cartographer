@@ -1,10 +1,10 @@
 // Seruni + Kala: one ship, ten chartable worlds, belt, station, drones, boss.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function texFor(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -46,6 +46,9 @@ export function createWorld(random, opts = {}) {
   s.warpFlash = 0;
   s.trail = []; s.bossShots = []; s.boss = null; s.bossDefeated = false; s.bossHintShown = false;
   s.vortex = { ...VORTEX, armed: true }; s.bossDrones = [];
+  s.storm = { ...ASTORM, rocks: [] };
+  const srn = createRandom(0xA570);
+  for (let i = 0; i < ASTORM.rocks; i += 1) s.storm.rocks.push({ a: srn() * TAU, r: 26 + srn() * (ASTORM.radius - 46), w: 0.08 + srn() * 0.14, size: 9 + srn() * 13, rot: srn() * TAU, spin: (srn() - 0.5) * 0.5, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
   s.oldStation = { ...OLD_STATION, salvaged: false, progress: 0, hinted: false };
   s.codex = {};
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
@@ -341,6 +344,12 @@ export function createWorld(random, opts = {}) {
      log('Nyaris tabrakan! +5 skor.');
     }
    }
+  }
+  // Badai Asteroid (Kala only): inside the red ring the rocks batter the
+  // hull; the Relic Shield absorbs one hit (hurt() checks absorb first).
+  if (s.system === 'kala' && s.storm && sh.invulnerable <= 0 && ds(s.storm) < ASTORM.radius) {
+   const hr = hurt(ASTORM.damage, EVENT_STORM, `Badai Asteroid menghantam lambung! -${ASTORM.damage}.`, 'storm', 'Kapal hancur di Badai Asteroid.', null);
+   if (hr) return hr;
   }
   s.moteTimer -= dt;
   if (s.moteTimer <= 0 && s.pickups.length < 12) {

@@ -384,6 +384,22 @@ export function createRenderer(canvas){
         AR(AC,4,ap.x,ap.y,36,-TAU/4,-TAU/4+TAU*an.progress);
       }
     }
+    if(SY==='kala'&&s.storm){
+      const st=s.storm,sp=P(st.x,st.y);
+      DK(withA(RD,.9),3,[10,8],sp.x,sp.y,st.radius,-tm*30);
+      SS('rgba(255,107,107,0.3)');
+      K(sp.x,sp.y,st.radius+12);
+      for(const rk of st.rocks){
+        const ra=rk.a+tm*rk.w;
+        RT(sp.x+CS(ra)*rk.r,sp.y+SN(ra)*rk.r,rk.rot+tm*rk.spin,0,()=>{
+        c.beginPath();
+        for(let i=0;i<7;i+=1){const an=i/7*TAU,r=rk.size*rk.verts[i];i?c.lineTo(CS(an)*r,SN(an)*r):c.moveTo(CS(an)*r,SN(an)*r);}
+        c.closePath();
+        FL('#6a707c');c.fill();SL('rgba(0,0,0,0.4)',2);c.stroke();
+        });
+      }
+      TC('⚠ BADAI ASTEROID',sp.x,sp.y-st.radius-14,f71,RD);
+    }
     if(SY==='kala'&&s.vortex){
       const v=s.vortex;
       const vp=P(v.x,v.y),vr=v.radius;

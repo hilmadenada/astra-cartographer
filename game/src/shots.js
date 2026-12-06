@@ -358,6 +358,8 @@ export function stageShot(name, world) {
       // survey frame — dist 30, inside the 44 px trigger, so the gold
       // circle cuts across the ship's body: a frozen moment at collection.
       world.state.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: ship.x - 30, y: ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
+      world.state.storm.x = ship.x - 360; // r81: Badai Asteroid fills the empty lower-left quadrant
+      world.state.storm.y = ship.y + 120;
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
