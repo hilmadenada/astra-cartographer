@@ -137,6 +137,11 @@ export function stageShot(name, world) {
     const st=world.state;st.system='kala';
     st.boss={x:st.camera.x+1150,y:st.camera.y+120,hp:3,phase:3,mode:'telegraph',aimX:st.ship.x,aimY:st.ship.y,vulnerable:true};
     st.vortex.x=st.camera.x+1020;st.vortex.y=st.camera.y+340;st.vortex.sling=true;
+    // r74: the Puing Kuno gold ring in the title frame - the ship flies
+    // through it at screen (830,60), clear of the title text and the boss
+    // telegraph, so the newest mechanic shows in the first frame.
+    const sh=st.ship;sh.x=st.camera.x+830;sh.y=st.camera.y+60;sh.vx=0;sh.vy=0;sh.angle=Math.PI;st.boss.aimX=sh.x;st.boss.aimY=sh.y;
+    st.anomaly={kind:'debris',name:'Puing Kuno',hint:'Terbang menembusnya untuk mengambil relik',x:sh.x-30,y:sh.y,age:0,progress:0,chain:false,chainArc:0,chainStep:0,reward:ANOMALY.rewardDebrisOre};
     return { screen: SCREEN_TITLE, best: 0 };
   }
   if (name === 'play') {
