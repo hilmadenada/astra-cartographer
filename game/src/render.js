@@ -689,7 +689,7 @@ export function createRenderer(canvas){
     c.stroke();
     c.restore();
     c.globalAlpha=1;
-    if(ship.relicShield){const sc=s.shipScale||1,pu=1+.12*Math.sin(s.time*3);SL(GD,3);c.setLineDash([8,6]);K(sp.x,sp.y,30*sc*pu);c.setLineDash([]);GL(sp.x,sp.y,2,30*sc,[[0,'rgba(255, 220, 130, 0.7)'],[1,'rgba(255, 200, 87, 0)']],30*sc);}
+    if(ship.relicShield){const sc=s.shipScale||1,pu=1+.12*Math.sin(s.time*3);SL(GD,3);c.setLineDash([8,6]);K(sp.x,sp.y,30*sc*pu);c.setLineDash([]);GL(sp.x,sp.y,2,30*sc,[[0,'rgba(255, 220, 130, 0.7)'],[1,'rgba(255, 200, 87, 0)']],30*sc);FR('rgba(4, 8, 20, 0.7)',sp.x-46,sp.y-30*sc-24,92,15);TC('PERISAI RELIK',sp.x,sp.y-30*sc-12,f71,GD);}
   }
 
   function paintArrow(s){
