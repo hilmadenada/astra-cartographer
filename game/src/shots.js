@@ -231,6 +231,11 @@ export function stageShot(name, world) {
       state.cargo.x = state.camera.x + 160;
       state.cargo.y = state.camera.y + 90;
       state.cargo.staged = !0;
+      // Relay tower in the boss frame too, upper-right (clear of the boss,
+      // the vortex, the ship, and the right-side mission panel).
+      state.relay.x = state.camera.x + 880;
+      state.relay.y = state.camera.y + 130;
+      state.relay.staged = !0;
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k++) {
         const ang = (k / 8) * Math.PI * 2;
