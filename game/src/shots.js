@@ -356,6 +356,19 @@ export function stageShot(name, world) {
   }
   // end: play until the chart is complete (or the limit), for the victory screen.
   runFor(world, END_LIMIT_SECONDS, autopilot);
-  if (world.state.won) return { screen: SCREEN_WIN, best: world.state.score };
+  if (world.state.won) {
+    // r75: pose the ship carrying the relic in the victory frame — below the
+    // title text at screen (640,380), with the Puing Kuno ring on its nose
+    // (r73 geometry: dist 30, inside the 44 px trigger). The natural spot
+    // (490,227) hides behind the veil lines, and this is the only key frame
+    // that never showed the ship; the frozen moment at collection is the
+    // same license as the r69 shelter.
+    const st = world.state;
+    st.ship.x = st.camera.x + 640; st.ship.y = st.camera.y + 380;
+    st.ship.vx = 0; st.ship.vy = 0; st.ship.angle = Math.PI;
+    st.shake = 0; st.trail = [];
+    st.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: st.ship.x - 30, y: st.ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
+    return { screen: SCREEN_WIN, best: world.state.score };
+  }
   return { screen: world.state.over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
 }
