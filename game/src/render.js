@@ -496,6 +496,37 @@ export function createRenderer(canvas){
       }
     }
   }
+  // r87 cargo: Seruni; Kala only staged.
+  if(s.cargo&&(SY==='seruni'||s.cargo.staged)){
+    const k=s.cargo,kp=P(k.x,k.y);
+    if(kp.x>-160&&kp.x<VW+160&&kp.y>-160&&kp.y<VH+160){
+      const blink=.5+.5*SN(tm*2.4);
+      if(k.looted)GA(.45);
+      RT(kp.x,kp.y,-.12,0,()=>{
+      FR('#6e4a2f',-52,-8,104,16);
+      FR('#5a3a24',-52,-8,20,16);
+      FR('#a06a35',-40,-26,28,18);
+      FR('#8a5a2e',-8,-26,28,18);
+      FR('#b57a3a',24,-26,24,18);
+      SL('rgba(0,0,0,.5)',1.5);
+      c.strokeRect(-52,-8,104,16);
+      SL('#8a6a42',3);
+      LN(30,-8,44,-34);
+      if(!k.looted){
+        GL(44,-34,1,12,[[0,'rgba(255,209,102,'+(.25+.6*blink).toFixed(2)+')'],[1,'rgba(255,209,102,0)']],12);
+        GA(.2+.8*blink);
+        FD(C9,44,-34,3);
+      }
+      });
+      GA(1);
+      TC('✦ KAPAL KARGO',kp.x,kp.y-44,f71,GN);
+      TC(k.looted?'SUDAH DIJARAH':'JARAH +40 BIJIH',kp.x,kp.y+40,F('',10),k.looted?MU:GD);
+      if(k.looted)T('+40 BIJIH',kp.x+78,kp.y,f71,GD);
+      if(k.progress>0){
+        AR(GN,4,kp.x,kp.y,64,-TAU/4,-TAU/4+TAU*k.progress);
+      }
+    }
+  }
   function DR(dp,d,label,sc){
     RT(dp.x,dp.y,AT(SH.y-d.y,SH.x-d.x),sc||1,()=>{
     FL(RD);
@@ -901,6 +932,9 @@ export function createRenderer(canvas){
     }
     if(s.system==='seruni'&&s.ghost){
       FR(s.ghost.looted?'rgba(125,249,255,.35)':C7,mx+s.ghost.x*sx-2,myy+s.ghost.y*sy-2,4,4);
+    }
+    if(s.system==='seruni'&&s.cargo){
+      FR(s.cargo.looted?'rgba(111,227,165,.35)':GN,mx+s.cargo.x*sx-2,myy+s.cargo.y*sy-2,4,4);
     }
     if(s.anomaly){
       RT(mx+s.anomaly.x*sx,myy+s.anomaly.y*sy,PI/4,0,()=>{

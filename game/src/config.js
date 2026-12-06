@@ -250,6 +250,9 @@ export const ASTORM = { x: SUN.x - 900, y: SUN.y + 620, radius: 110, damage: 8, 
 /** Kapal Hantu (Seruni): hold E to board once — +25 ore, -1 hull (shield absorbs). */
 export const GHOST = { x: SUN.x - 700, y: SUN.y - 550, size: 46, ore: 25, hullCost: 1, lootTime: 2, lootRange: 110 };
 
+/** Kapal Kargo (Seruni): hold E to board once — +40 ore, -2 hull, 3 s (shield absorbs). */
+export const CARGO = { x: SUN.x + 650, y: SUN.y + 515, size: 52, ore: 40, hullCost: 2, lootTime: 3, lootRange: 110 };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {

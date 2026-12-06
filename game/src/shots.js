@@ -258,6 +258,11 @@ export function stageShot(name, world) {
       st.ghost.x = st.camera.x + 220;
       st.ghost.y = st.camera.y + 380;
       st.ghost.staged = true;
+      // r87: the cargo hauler reads in the boss frame too, upper-left —
+      // clear of the ship, the boss and its drones, the vortex and the ghost.
+      st.cargo.x = st.camera.x + 160;
+      st.cargo.y = st.camera.y + 90;
+      st.cargo.staged = true;
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2;
