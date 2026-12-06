@@ -42,155 +42,305 @@ function MT(c,x,y,w,h,f,col,bg){
 
 export function createRenderer(canvas){
   const c=canvas.getContext('2d');
-  const BP=()=>c.beginPath(),CK=()=>c.stroke(),MV=(x,y)=>c.moveTo(x,y),LT=(x,y)=>c.lineTo(x,y),CF=()=>c.fill(),WA=withA;
-  const {text:TX,muted:MU,accent:AC,gold:GD,green:GN,red:RD,orange:OR,panel:PN,panelEdge:PE,log:LG,space:SP,space2:S2,flame:FM}=PALETTE;
-  const VW=VIEW.width,VH=VIEW.height,C7='#7df9ff',C9='#ffd166',SN=Math.sin,CS=Math.cos,HP=Math.hypot,AT=Math.atan2,MX=Math.max,PI=Math.PI,MF=Math.floor,MN=Math.min,MR=Math.round,MC=Math.ceil;
+  const BP=()=>c.beginPath();
+  const CK=()=>c.stroke();
+  const MV=(x,y)=>c.moveTo(x,y);
+  const LT=(x,y)=>c.lineTo(x,y);
+  const CF=()=>c.fill();
+  const WA=withA;
+  const {text:TX,muted:MU,accent:AC,gold:GD,green:GN,red:RD,orange:OR}=PALETTE;
+  const {panel:PN,panelEdge:PE,log:LG,space:SP,space2:S2,flame:FM}=PALETTE;
+  const VW=VIEW.width;
+  const VH=VIEW.height;
+  const C7='#7df9ff';
+  const C9='#ffd166';
+  const SN=Math.sin;
+  const CS=Math.cos;
+  const HP=Math.hypot;
+  const AT=Math.atan2;
+  const MX=Math.max;
+  const PI=Math.PI;
+  const MF=Math.floor;
+  const MN=Math.min;
+  const MR=Math.round;
+  const MC=Math.ceil;
   canvas.width=VW;
   canvas.height=VH;
   let jx=0;
   let jy=0;
 
-  function WP(v,m){v%=m;return v<0?v+m:v;}
-  function PJ(s,x,y){return {x:x-s.camera.x+jx,y:y-s.camera.y+jy};}
+  function WP(v,m){
+  v%=m;
+  return v<0?v+m:v;
+  }
+  function PJ(state,x,y){
+  return {x:x-state.camera.x+jx,y:y-state.camera.y+jy};
+  }
   function withA(hex,a){
   const r=parseInt(hex.slice(1,3),16);
   const g=parseInt(hex.slice(3,5),16);
   const b=parseInt(hex.slice(5,7),16);
   return 'rgba('+r+', '+g+', '+b+', '+a+')';
   }
-  function F(w,s){return (w?w+' ':'')+s+'px '+FONT;}
-  const f81=F(800,11),f01=F('',11),f74=F(700,14),f71=F(700,11),f72=F(700,12);
-  function T(t,x,y,f,fill){c.font=f;FL(fill||TX);c.fillText(t,x,y);}
-  function D(x,y,r){BP();c.arc(x,y,r,0,TAU);CF();}
-  function K(x,y,r){A(x,y,r,0,TAU);}
-  function G(x,y,r0,r1,st){const g=c.createRadialGradient(x,y,r0,x,y,r1);for(const q of st)g.addColorStop(q[0],q[1]);return g;}
-  function L(x0,y0,x1,y1,st){const g=c.createLinearGradient(x0,y0,x1,y1);for(const q of st)g.addColorStop(q[0],q[1]);return g;}
-  function DL(a,x,y,s,k){for(const d of a){BP();c.arc(x+d[0]*s,y+d[1]*s,d[2]*s*k,0,TAU);CF();}}
-  function FD(f,x,y,r){FL(f);D(x,y,r);}
-  function FR(f,x,y,w,h){FL(f);c.fillRect(x,y,w,h);}
-  function TC(t,x,y,f,fill){TA('center');T(t,x,y,f,fill);TA('left');}
-  function RT(x,y,a,sc,f){c.save();c.translate(x,y);c.rotate(a);if(sc&&sc!==1)c.scale(sc,sc);f();c.restore();}
-  function A(x,y,r,a,b){BP();c.arc(x,y,r,a,b);CK();}
-  function LN(x0,y0,x1,y1){BP();MV(x0,y0);LT(x1,y1);CK();}
-  function SL(st,w){SS(st);c.lineWidth=w;}
-  function GL(x,y,r0,r1,st,r){FD(G(x,y,r0,r1,st),x,y,r);}
-  function NB(x,y,r,a0,a1,cc){FR(G(x,y,10,r,[[0,'rgba('+cc+', '+a0+')'],[.45,'rgba('+cc+', '+a1+')'],[1,'rgba('+cc+', 0)']]),x-r,y-r,r*2,r*2);}
-  function GA(v){c.globalAlpha=v;}function SD(a){c.setLineDash(a);}function SS(v){c.strokeStyle=v;}function LO(v){c.lineDashOffset=v;}function TA(v){c.textAlign=v;}function TB(v){c.textBaseline=v;}function FS(f,fill){c.font=f;FL(fill);}function DM(a){BP();MV(a[0][0],a[0][1]);for(let i=1;i<a.length;i+=1)LT(a[i][0],a[i][1]);c.closePath();CF();}function DK(st,w,d,x,y,r,o){SL(st,w);SD(d);if(o!==void 0)LO(o);K(x,y,r);SD([]);}function AR(st,w,x,y,r,a,b){SL(st,w);A(x,y,r,a,b);}function OFF(x,y,m){return x<-m||x>VW+m||y<-m||y>VH+m;}function PL(a,x,y,s){for(const l of a){BP();MV(x+l[0][0]*s,y+l[0][1]*s);for(let k=1;k<l.length;k+=1)LT(x+l[k][0]*s,y+l[k][1]*s);CK();}}function MW(t){return c.measureText(t).width;}function FL(v){c.fillStyle=v;}function WX(x,y){BP();MV(x-18,y);LT(x-6,y);MV(x+6,y);LT(x+18,y);MV(x,y-18);LT(x,y-6);MV(x,y+6);LT(x,y+18);CK();}
+  function F(w,s){
+  return (w?w+' ':'')+s+'px '+FONT;
+  }
+  const f81=F(800,11);
+  const f01=F('',11);
+  const f74=F(700,14);
+  const f71=F(700,11);
+  const f72=F(700,12);
+  function T(t,x,y,f,fill){
+  c.font=f;
+  FL(fill||TX);
+  c.fillText(t,x,y);
+  }
+  function D(x,y,r){
+  BP();
+  c.arc(x,y,r,0,TAU);
+  CF();
+  }
+  function K(x,y,r){
+  A(x,y,r,0,TAU);
+  }
+  function G(x,y,r0,r1,st){
+  const g=c.createRadialGradient(x,y,r0,x,y,r1);
+  for(const stop of st)g.addColorStop(stop[0],stop[1]);
+  return g;
+  }
+  function L(x0,y0,x1,y1,st){
+  const g=c.createLinearGradient(x0,y0,x1,y1);
+  for(const stop of st)g.addColorStop(stop[0],stop[1]);
+  return g;
+  }
+  function DL(a,x,y,s,k){
+  for(const dot of a){
+  BP();
+  c.arc(x+dot[0]*s,y+dot[1]*s,dot[2]*s*k,0,TAU);
+  CF();
+  }
+  }
+  function FD(f,x,y,r){
+  FL(f);
+  D(x,y,r);
+  }
+  function FR(f,x,y,w,h){
+  FL(f);
+  c.fillRect(x,y,w,h);
+  }
+  function TC(t,x,y,f,fill){
+  TA('center');
+  T(t,x,y,f,fill);
+  TA('left');
+  }
+  function RT(x,y,a,sc,f){
+  c.save();
+  c.translate(x,y);
+  c.rotate(a);
+  if(sc&&sc!==1)c.scale(sc,sc);
+  f();
+  c.restore();
+  }
+  function A(x,y,r,a,b){
+  BP();
+  c.arc(x,y,r,a,b);
+  CK();
+  }
+  function LN(x0,y0,x1,y1){
+  BP();
+  MV(x0,y0);
+  LT(x1,y1);
+  CK();
+  }
+  function SL(st,w){
+  SS(st);
+  c.lineWidth=w;
+  }
+  function GL(x,y,r0,r1,st,r){
+  FD(G(x,y,r0,r1,st),x,y,r);
+  }
+  function NB(x,y,r,a0,a1,cc){
+  FR(G(x,y,10,r,[[0,'rgba('+cc+', '+a0+')'],[.45,'rgba('+cc+', '+a1+')'],[1,'rgba('+cc+', 0)']]),x-r,y-r,r*2,r*2);
+  }
+  function GA(v){c.globalAlpha=v;}
+  function SD(a){c.setLineDash(a);}
+  function SS(v){c.strokeStyle=v;}
+  function LO(v){c.lineDashOffset=v;}
+  function TA(v){c.textAlign=v;}
+  function TB(v){c.textBaseline=v;}
+  function FS(f,fill){c.font=f;FL(fill);}
+  function DM(a){
+  BP();
+  MV(a[0][0],a[0][1]);
+  for(let i=1;i<a.length;i++)LT(a[i][0],a[i][1]);
+  c.closePath();
+  CF();
+  }
+  function DK(st,w,d,x,y,r,o){
+  SL(st,w);
+  SD(d);
+  if(o!==undefined)LO(o);
+  K(x,y,r);
+  SD([]);
+  }
+  function AR(st,w,x,y,r,a,b){SL(st,w);A(x,y,r,a,b);}
+  function OFF(x,y,m){return x<-m||x>VW+m||y<-m||y>VH+m;}
+  function PL(a,x,y,s){
+  for(const l of a){
+  BP();
+  MV(x+l[0][0]*s,y+l[0][1]*s);
+  for(let k=1;k<l.length;k++)LT(x+l[k][0]*s,y+l[k][1]*s);
+  CK();
+  }
+  }
+  function MW(t){return c.measureText(t).width;}
+  function FL(v){c.fillStyle=v;}
+  function WX(x,y){
+  BP();
+  MV(x-18,y);
+  LT(x-6,y);
+  MV(x+6,y);
+  LT(x+18,y);
+  MV(x,y-18);
+  LT(x,y-6);
+  MV(x,y+6);
+  LT(x,y+18);
+  CK();
+  }
 
-  function CR(t,x,y,s,c1,c2){for(const cr of t.craters||[]){FD(c1,x+(cr[0]+.03)*s,y+(cr[1]+.04)*s,cr[2]*s);FD(c2,x+cr[0]*s,y+cr[1]*s,cr[2]*s*.8);}}
-  function BD(t,x,y,s,hi,lo){for(const b of t.bands||[]){FL((b[3]?hi:lo)+b[2]+')');BP();c.ellipse(x,y+b[0]*s,s*1.05,b[1]*s,0,0,TAU);CF();}}
+  function CR(tile,x,y,s,c1,c2){
+  for(const crater of tile.craters||[]){
+  FD(c1,x+(crater[0]+.03)*s,y+(crater[1]+.04)*s,crater[2]*s);
+  FD(c2,x+crater[0]*s,y+crater[1]*s,crater[2]*s*.8);
+  }
+  }
+  function BD(tile,x,y,s,hi,lo){
+  for(const band of tile.bands||[]){
+  FL((band[3]?hi:lo)+band[2]+')');
+  BP();
+  c.ellipse(x,y+band[0]*s,s*1.05,band[1]*s,0,0,TAU);
+  CF();
+  }
+  }
   const ground={
-  lava(t,x,y,s){
+  lava(tile,x,y,s){
     SL('rgba(255,220,120,.85)',2);
-    PL(t.cracks||[],x,y,s);
+    PL(tile.cracks||[],x,y,s);
     FL('rgba(0,0,0,.25)');
-    DL(t.dark||[],x,y,s,1);
+    DL(tile.dark||[],x,y,s,1);
   },
-  dust(t,x,y,s){
-    BD(t,x,y,s,'rgba(255,255,255,','rgba(0,0,0,');
+  dust(tile,x,y,s){
+    BD(tile,x,y,s,'rgba(255,255,255,','rgba(0,0,0,');
     FL('rgba(0,0,0,.16)');
-    DL(t.dark||[],x,y,s,1);
+    DL(tile.dark||[],x,y,s,1);
   },
-  ocean(t,x,y,s){
-    const v=t.vortex||[0,0,0];
+  ocean(tile,x,y,s){
+    const vortex=tile.vortex||[0,0,0];
     SS('rgba(190,255,220,.65)');
-    for(let arm=0;arm<3;arm+=1){
+    for(let arm=0;arm<3;arm++){
       c.lineWidth=4-arm;
-      A(x+v[0]*s,y+v[1]*s,s*(.24+arm*.2),v[2]+arm*2.1,v[2]+arm*2.1+3.4);
+      A(x+vortex[0]*s,y+vortex[1]*s,s*(.24+arm*.2),vortex[2]+arm*2.1,vortex[2]+arm*2.1+3.4);
     }
-    FD('rgba(220,255,235,.9)',x+v[0]*s,y+v[1]*s,s*.09);
+    FD('rgba(220,255,235,.9)',x+vortex[0]*s,y+vortex[1]*s,s*.09);
     FL('rgba(190,255,220,.8)');
-    DL(t.dots||[],x,y,s,1);
+    DL(tile.dots||[],x,y,s,1);
   },
-  gas(t,x,y,s){
-    BD(t,x,y,s,'rgba(255, 240, 200, ','rgba(120, 70, 20, ');
-    if(t.storm){
+  gas(tile,x,y,s){
+    BD(tile,x,y,s,'rgba(255, 240, 200, ','rgba(120, 70, 20, ');
+    if(tile.storm){
       FL('rgba(120,70,20,.30)');
       BP();
-      c.ellipse(x+t.storm[0]*s,y+t.storm[1]*s,t.storm[2]*s,t.storm[3]*s,0,0,TAU);
+      c.ellipse(x+tile.storm[0]*s,y+tile.storm[1]*s,tile.storm[2]*s,tile.storm[3]*s,0,0,TAU);
       CF();
     }
   },
-  ice(t,x,y,s){CR(t,x,y,s,'rgba(70,110,150,.55)','rgba(255,255,255,.6)');},
-  spore(t,x,y,s){
-    FL('rgba(230,180,255,.25)');
-    DL(t.dots||[],x,y,s,2.4);
-    FL('rgba(230,180,255,.85)');
-    DL(t.dots||[],x,y,s,1);
+  ice(tile,x,y,s){
+    CR(tile,x,y,s,'rgba(70,110,150,.55)','rgba(255,255,255,.6)');
   },
-  relic(t,x,y,s){
-    CR(t,x,y,s,'rgba(0,0,0,.35)','rgba(255,255,255,.22)');
+  spore(tile,x,y,s){
+    FL('rgba(230,180,255,.25)');
+    DL(tile.dots||[],x,y,s,2.4);
+    FL('rgba(230,180,255,.85)');
+    DL(tile.dots||[],x,y,s,1);
+  },
+  relic(tile,x,y,s){
+    CR(tile,x,y,s,'rgba(0,0,0,.35)','rgba(255,255,255,.22)');
     SL('rgba(90,90,90,.6)',2);
-    for(const k of t.rings||[])K(x,y,s*k);
+    for(const k of tile.rings||[])K(x,y,s*k);
     FD('rgba(60,60,60,.5)',x,y,s*.14);
   },
-  other(t,x,y,s){
+  other(tile,x,y,s){
     FD('rgba(0,0,0,.18)',x-s*.3,y+s*.2,s*.28);
   },
   };
 
-  function pG(p,pos){
-  const s=p.size;
+  function pG(planet,screen){
+  const s=planet.size;
   c.save();
   BP();
-  c.arc(pos.x,pos.y,s,0,TAU);
+  c.arc(screen.x,screen.y,s,0,TAU);
   c.clip();
-  (ground[p.kind]||ground.other)(p.tex||{},pos.x,pos.y,s);
+  (ground[planet.kind]||ground.other)(planet.tex||{},screen.x,screen.y,s);
   c.restore();
   }
 
-  function SK(s){
-  const cam=s.camera,tm=s.time;
-  const cx=cam.x,cy=cam.y;
+  function SK(state){
+  const camera=state.camera;
+  const time=state.time;
+  const camX=camera.x;
+  const camY=camera.y;
   FR(L(0,0,0,VH,[[0,S2],[1,SP]]),0,0,VW,VH);
-  for(const n of s.nebulae||[]){
-    const nx=(n.x+200-cx*.05+tm*n.drift)%(VW+200)-100;
-    const ny=(n.y+200-cy*.05)%(VH+200)-100;
-    NB(nx,ny,n.r,n.a,n.a*.85,n.c);
-    const lr=n.r*.7,lx=nx+n.r*.3,ly=ny-n.r*.2;
-    NB(lx,ly,lr,n.a*.8,n.a*.6,n.c);
+  for(const neb of state.nebulae||[]){
+    const nx=(neb.x+200-camX*.05+time*neb.drift)%(VW+200)-100;
+    const ny=(neb.y+200-camY*.05)%(VH+200)-100;
+    NB(nx,ny,neb.r,neb.a,neb.a*.85,neb.c);
+    const lr=neb.r*.7;
+    const lx=nx+neb.r*.3;
+    const ly=ny-neb.r*.2;
+    NB(lx,ly,lr,neb.a*.8,neb.a*.6,neb.c);
   }
-  for(const d of s.dust||[]){
-    const x=WP(d.x-cx*.1+tm*d.drift,VW);
-    const y=WP(d.y-cy*.1,VH);
-    GA(d.a*(.7+.3*SN(tm*.6+d.tw)));
-    FD('#aebfe8',x,y,d.size);
-  }
-  GA(1);
-  for(const st of s.starsFar||[]){
-    const x=WP(st.x-cx*.06,VW);
-    const y=WP(st.y-cy*.06,VH);
-    const tw=.4+.3*SN(tm*.9+st.tw);
-    GA(tw*.38);
-    FD('#dfe8ff',x,y,st.size);
+  for(const mote of state.dust||[]){
+    const x=WP(mote.x-camX*.1+time*mote.drift,VW);
+    const y=WP(mote.y-camY*.1,VH);
+    GA(mote.a*(.7+.3*SN(time*.6+mote.tw)));
+    FD('#aebfe8',x,y,mote.size);
   }
   GA(1);
-  for(const st of s.stars){
-    const par=.15+st.layer*.22;
-    const x=WP(st.x-cx*par,VW);
-    const y=WP(st.y-cy*par,VH);
-    const tw=.55+.45*SN(tm*1.5+st.tw);
-    GA(tw*(.5+st.layer*.25));
-    FR(st.layer===2?'#cfe0ff':'#ffffff',x,y,st.size,st.size);
+  for(const star of state.starsFar||[]){
+    const x=WP(star.x-camX*.06,VW);
+    const y=WP(star.y-camY*.06,VH);
+    const twinkle=.4+.3*SN(time*.9+star.tw);
+    GA(twinkle*.38);
+    FD('#dfe8ff',x,y,star.size);
   }
   GA(1);
-  for(const q of [[1050,90,14],[240,400,10]]){
-    const x=(q[0]-cx*.05)%(VW+200)-100;
-    const y=(q[1]-cy*.05)%(VH+120)-60;
+  for(const star of state.stars){
+    const parallax=.15+star.layer*.22;
+    const x=WP(star.x-camX*parallax,VW);
+    const y=WP(star.y-camY*parallax,VH);
+    const twinkle=.55+.45*SN(time*1.5+star.tw);
+    GA(twinkle*(.5+star.layer*.25));
+    FR(star.layer===2?'#cfe0ff':'#ffffff',x,y,star.size,star.size);
+  }
+  GA(1);
+  const discs=[[1050,90,14],[240,400,10]];
+  for(const disc of discs){
+    const x=(disc[0]-camX*.05)%(VW+200)-100;
+    const y=(disc[1]-camY*.05)%(VH+120)-60;
     RT(x,y,-.5,0,()=>{
     FL('rgba(200,210,255,.20)');
     BP();
-    c.ellipse(0,0,q[2]*2.2,q[2]*.7,0,0,TAU);
+    c.ellipse(0,0,disc[2]*2.2,disc[2]*.7,0,0,TAU);
     CF();
-    FD('rgba(240,244,255,.55)',0,0,q[2]*.45);
+    FD('rgba(240,244,255,.55)',0,0,disc[2]*.45);
     });
   }
-  for(const st of s.stars){
-    if(st.layer!==2||st.size<1.6) continue;
-    const par=.15+st.layer*.22;
-    const x=WP(st.x-cx*par,VW);
-    const y=WP(st.y-cy*par,VH);
-    GA(.5+.4*SN(tm*2+st.tw));
+  for(const star of state.stars){
+    if(star.layer!==2||star.size<1.6) continue;
+    const parallax=.15+star.layer*.22;
+    const x=WP(star.x-camX*parallax,VW);
+    const y=WP(star.y-camY*parallax,VH);
+    GA(.5+.4*SN(time*2+star.tw));
     SL('#cfe0ff',1);
     BP();
     MV(x-5,y);
@@ -202,277 +352,335 @@ export function createRenderer(canvas){
   GA(1);
   }
 
-  function WD(s){
-  const P=(x,y)=>PJ(s,x,y);
-  const sh=s.shake||0;
-  jx=sh*sh*11*SN(s.time*47);
-  jy=sh*sh*11*SN(s.time*39+1.7);
-  const tm=s.time,SH=s.ship,SR=SUN.radius,SY=s.system,sc=s.shipScale||1,sun=P(SUN.x,SUN.y),SP0=P(SH.x,SH.y);
+  function WD(state){
+  const proj=(x,y)=>PJ(state,x,y);
+  const shakeAmt=state.shake||0;
+  jx=shakeAmt*shakeAmt*11*SN(state.time*47);
+  jy=shakeAmt*shakeAmt*11*SN(state.time*39+1.7);
+  const time=state.time;
+  const ship=state.ship;
+  const sunR=SUN.radius;
+  const sys=state.system;
+  const scale=state.shipScale||1;
+  const sunPos=proj(SUN.x,SUN.y);
+  const shipPos=proj(ship.x,ship.y);
   SL('rgba(160,180,220,.18)',500);
-  K(sun.x,sun.y,1030);
-  for(const r of s.beltRocks||[]){
-    const pos=P(r.x,r.y);
-    if(OFF(pos.x,pos.y,12))continue;
-    RT(pos.x,pos.y,r.rot,0,()=>{
-    FR(r.shade>.7?'rgba(205,214,238,.9)':r.shade>.35?'rgba(140,152,178,.85)':'rgba(94,104,126,.9)',-r.size/2,-r.size/2,r.size,r.size*.72);
+  K(sunPos.x,sunPos.y,1030);
+  for(const rock of state.beltRocks||[]){
+    const rockPos=proj(rock.x,rock.y);
+    if(OFF(rockPos.x,rockPos.y,12))continue;
+    RT(rockPos.x,rockPos.y,rock.rot,0,()=>{
+    FR(rock.shade>.7?'rgba(205,214,238,.9)':rock.shade>.35?'rgba(140,152,178,.85)':'rgba(94,104,126,.9)',-rock.size/2,-rock.size/2,rock.size,rock.size*.72);
     });
   }
   SL('rgba(140,170,220,.13)',1);
-  for(const p of s.planets){
-    K(sun.x,sun.y,p.orbit);
+  for(const planet of state.planets){
+    K(sunPos.x,sunPos.y,planet.orbit);
   }
-  const fp=flarePhase(tm);
-  const pulse=1+.03*SN(tm*.8)+(fp===2?.35:fp===1?.12:0);
-  const sunCol=fp===2?'#fff3c4':s.sunColor||GD;
-  FR(G(sun.x,sun.y,SR*.4,SR*2.1*pulse,[[0,WA(sunCol,.55)],[.5,WA(sunCol,.18)],[1,WA(sunCol,0)]]),sun.x-SR*2.2,sun.y-SR*2.2,SR*4.4,SR*4.4);
-  const sg=c.createRadialGradient(sun.x-20,sun.y-20,10,sun.x,sun.y,SR);
-  sg.addColorStop(0,'#fff3c4');
-  sg.addColorStop(.55,sunCol);
-  sg.addColorStop(1,WA(sunCol,.9));
-  FD(sg,sun.x,sun.y,SR);
-  pG({kind:'gas',size:SR,tex:s.sunTex||{}},sun);
-  SL(WA(sunCol,.5),3);
-  for(let i=0;i<8;i+=1){
-    const a=(i/8)*TAU+tm*.15;
-    const len=SR+14+12*SN(tm*1.3+i*2.1);
-    LN(sun.x+CS(a)*(SR-6),sun.y+SN(a)*(SR-6),sun.x+CS(a)*len,sun.y+SN(a)*len);
+  const flare=flarePhase(time);
+  const sunPulse=1+.03*SN(time*.8)+(flare===2?.35:flare===1?.12:0);
+  const sunColor=flare===2?'#fff3c4':state.sunColor||GD;
+  FR(G(sunPos.x,sunPos.y,sunR*.4,sunR*2.1*sunPulse,[[0,WA(sunColor,.55)],[.5,WA(sunColor,.18)],[1,WA(sunColor,0)]]),sunPos.x-sunR*2.2,sunPos.y-sunR*2.2,sunR*4.4,sunR*4.4);
+  const sunGrad=c.createRadialGradient(sunPos.x-20,sunPos.y-20,10,sunPos.x,sunPos.y,sunR);
+  sunGrad.addColorStop(0,'#fff3c4');
+  sunGrad.addColorStop(.55,sunColor);
+  sunGrad.addColorStop(1,WA(sunColor,.9));
+  FD(sunGrad,sunPos.x,sunPos.y,sunR);
+  pG({kind:'gas',size:sunR,tex:state.sunTex||{}},sunPos);
+  SL(WA(sunColor,.5),3);
+  for(let i=0;i<8;i++){
+    const ang=(i/8)*TAU+time*.15;
+    const rayLen=sunR+14+12*SN(time*1.3+i*2.1);
+    LN(sunPos.x+CS(ang)*(sunR-6),sunPos.y+SN(ang)*(sunR-6),sunPos.x+CS(ang)*rayLen,sunPos.y+SN(ang)*rayLen);
   }
-  if(fp){const fa=fp===2?.5:.22,fb=fp===2?.18:.07;FR(G(sun.x,sun.y,0,1000,[[0,WA(GD,fa)],[.6,WA(GD,fb)],[1,WA(GD,0)]]),0,0,VW,VH);}
-  const g=P(s.gate.x,s.gate.y);
-  const swirl=1+.12*SN(tm*2.4);
-  GL(g.x,g.y,4,74,[[0,WA(AC,.3)],[.6,WA(AC,.1)],[1,WA(AC,0)]],74);
-  DK(WA(AC,.9),3,[14,8],g.x,g.y,46*swirl,-tm*40);
+  if(flare){
+    const fa=flare===2?.5:.22;
+    const fb=flare===2?.18:.07;
+    FR(G(sunPos.x,sunPos.y,0,1000,[[0,WA(GD,fa)],[.6,WA(GD,fb)],[1,WA(GD,0)]]),0,0,VW,VH);
+  }
+  const gatePos=proj(state.gate.x,state.gate.y);
+  const gateSwirl=1+.12*SN(time*2.4);
+  GL(gatePos.x,gatePos.y,4,74,[[0,WA(AC,.3)],[.6,WA(AC,.1)],[1,WA(AC,0)]],74);
+  DK(WA(AC,.9),3,[14,8],gatePos.x,gatePos.y,46*gateSwirl,-time*40);
   SL('rgba(255,255,255,.45)',1.5);
-  K(g.x,g.y,34*swirl);
-  GL(g.x,g.y,2,46,[[0,WA(AC,.35)],[1,WA(AC,0)]],46);
+  K(gatePos.x,gatePos.y,34*gateSwirl);
+  GL(gatePos.x,gatePos.y,2,46,[[0,WA(AC,.35)],[1,WA(AC,0)]],46);
   SL('rgba(191,250,255,.85)',2);
-  for(let i=0;i<3;i+=1){
-    const a=tm*1.2+i*TAU/3;
-    A(g.x,g.y,24,a,a+1.1);
+  for(let i=0;i<3;i++){
+    const ang=time*1.2+i*TAU/3;
+    A(gatePos.x,gatePos.y,24,ang,ang+1.1);
   }
-  FD('#dffaff',g.x,g.y,6);
-  const tdx=SP0.x-g.x, tdy=SP0.y-g.y, tdl=HP(tdx,tdy);
-  if(tdl>14&&tdl<160){
-    const tux=tdx/tdl, tuy=tdy/tdl;
-    SL(L(g.x+tux*8,g.y+tuy*8,SP0.x-tux*14,SP0.y-tuy*14,[[0,'rgba(223,250,255,.95)'],[1,WA(AC,0)]]),4);
-    LN(g.x+tux*8,g.y+tuy*8,SP0.x-tux*14,SP0.y-tuy*14);
-    for(let i=0;i<3;i+=1){
+  FD('#dffaff',gatePos.x,gatePos.y,6);
+  const gdx=shipPos.x-gatePos.x;
+  const gdy=shipPos.y-gatePos.y;
+  const gdist=HP(gdx,gdy);
+  if(gdist>14&&gdist<160){
+    const gux=gdx/gdist;
+    const guy=gdy/gdist;
+    SL(L(gatePos.x+gux*8,gatePos.y+guy*8,shipPos.x-gux*14,shipPos.y-guy*14,[[0,'rgba(223,250,255,.95)'],[1,WA(AC,0)]]),4);
+    LN(gatePos.x+gux*8,gatePos.y+guy*8,shipPos.x-gux*14,shipPos.y-guy*14);
+    for(let i=0;i<3;i++){
       const f=.3+i*.22;
-      FD('rgba(223, 250, 255,'+(.9-f*.7).toFixed(2)+')',g.x+tdx*f,g.y+tdy*f,3.5-f*1.5);
+      FD('rgba(223, 250, 255,'+(.9-f*.7).toFixed(2)+')',gatePos.x+gdx*f,gatePos.y+gdy*f,3.5-f*1.5);
     }
   }
-  TC(SY==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',g.x,g.y-56,f71,'#9fd8ef');
-  if(SY==='seruni'){
-    const st=P(s.station.x,s.station.y);
-    RT(st.x,st.y,tm*.4,0,()=>{
+  TC(sys==='seruni'?'✦ GERBANG WARP → KALA':'✦ GERBANG WARP → SERUNI',gatePos.x,gatePos.y-56,f71,'#9fd8ef');
+  if(sys==='seruni'){
+    const stationPos=proj(state.station.x,state.station.y);
+    RT(stationPos.x,stationPos.y,time*.4,0,()=>{
     FR('#9fb6dd',-20,-4,40,8);
     FR(AC,-30,-9,11,18);
     FR(AC,19,-9,11,18);
     });
-    FD(AC,st.x,st.y,5);
-    TC('STASIUN SURYA',st.x,st.y+30,F(600,10),'#9fd8ef');
+    FD(AC,stationPos.x,stationPos.y,5);
+    TC('STASIUN SURYA',stationPos.x,stationPos.y+30,F(600,10),'#9fd8ef');
   }
-  for(const p of s.planets){
-    const pos=P(p.x,p.y),ps=p.size;
-    if(OFF(pos.x,pos.y,120))continue;
-    if(['Mahesa','Bima','Tara','Vayu','Laras'].includes(p.name)){
-      RT(pos.x,pos.y,-.35,0,()=>{
-      SL(WA(p.color,.55),7);
+  for(const planet of state.planets){
+    const planetPos=proj(planet.x,planet.y);
+    const planetSize=planet.size;
+    if(OFF(planetPos.x,planetPos.y,120))continue;
+    if(['Mahesa','Bima','Tara','Vayu','Laras'].includes(planet.name)){
+      RT(planetPos.x,planetPos.y,-.35,0,()=>{
+      SL(WA(planet.color,.55),7);
       BP();
-      c.ellipse(0,0,ps*1.75,ps*.4,0,0,TAU);
+      c.ellipse(0,0,planetSize*1.75,planetSize*.4,0,0,TAU);
       CK();
       });
     }
-    const haloA=p.kind==='ice'||p.kind==='ocean'?.18:.1;
-    GL(pos.x,pos.y,ps*.9,ps*1.45,[[0,'rgba(255,255,255,0)'],[.75,WA(p.color,haloA)],[1,'rgba(255,255,255,0)']],ps*1.45);
-    const pg=c.createRadialGradient(pos.x-ps*.35,pos.y-ps*.35,ps*.1,pos.x,pos.y,ps);
-    pg.addColorStop(0,p.color);
-    pg.addColorStop(1,p.dark);
-    FD(pg,pos.x,pos.y,ps);
-    pG(p,pos);
-    const ta=AT(sun.y-pos.y,sun.x-pos.x)+PI,tx=CS(ta),ty=SN(ta);
-    const tg=L(pos.x-tx*ps,pos.y-ty*ps,pos.x+tx*ps,pos.y+ty*ps,[[0,'rgba(2,4,12,0)'],[.55,'rgba(2,4,12,0)'],[1,'rgba(2,4,12,.5)']]);
+    const haloA=planet.kind==='ice'||planet.kind==='ocean'?.18:.1;
+    GL(planetPos.x,planetPos.y,planetSize*.9,planetSize*1.45,[[0,'rgba(255,255,255,0)'],[.75,WA(planet.color,haloA)],[1,'rgba(255,255,255,0)']],planetSize*1.45);
+    const planetGrad=c.createRadialGradient(planetPos.x-planetSize*.35,planetPos.y-planetSize*.35,planetSize*.1,planetPos.x,planetPos.y,planetSize);
+    planetGrad.addColorStop(0,planet.color);
+    planetGrad.addColorStop(1,planet.dark);
+    FD(planetGrad,planetPos.x,planetPos.y,planetSize);
+    pG(planet,planetPos);
+    const shadeAng=AT(sunPos.y-planetPos.y,sunPos.x-planetPos.x)+PI;
+    const shadeX=CS(shadeAng);
+    const shadeY=SN(shadeAng);
+    const shadeGrad=L(planetPos.x-shadeX*planetSize,planetPos.y-shadeY*planetSize,planetPos.x+shadeX*planetSize,planetPos.y+shadeY*planetSize,[[0,'rgba(2,4,12,0)'],[.55,'rgba(2,4,12,0)'],[1,'rgba(2,4,12,.5)']]);
     c.save();
     BP();
-    c.arc(pos.x,pos.y,ps,0,TAU);
+    c.arc(planetPos.x,planetPos.y,planetSize,0,TAU);
     c.clip();
-    FR(tg,pos.x-ps,pos.y-ps,ps*2,ps*2);
+    FR(shadeGrad,planetPos.x-planetSize,planetPos.y-planetSize,planetSize*2,planetSize*2);
     c.restore();
-    if(s.scanning>=0&&s.planets[s.scanning]===p){
-      AR(AC,9,pos.x,pos.y,ps+14,-TAU/4,-TAU/4+TAU*p.scanProgress);
-      DK(WA(AC,.9),3,[10,4],pos.x,pos.y,ps+24);
+    if(state.scanning>=0&&state.planets[state.scanning]===planet){
+      AR(AC,9,planetPos.x,planetPos.y,planetSize+14,-TAU/4,-TAU/4+TAU*planet.scanProgress);
+      DK(WA(AC,.9),3,[10,4],planetPos.x,planetPos.y,planetSize+24);
     }
-    TC((p.discovered?'✓ ':'')+p.name.toUpperCase(),pos.x,pos.y-ps-8,f72,p.discovered?GN:'#ffffff');
-    if(!p.discovered) TC(p.resource,pos.x,pos.y+ps+14,F('',10),MU);
+    TC((planet.discovered?'✓ ':'')+planet.name.toUpperCase(),planetPos.x,planetPos.y-planetSize-8,f72,planet.discovered?GN:'#ffffff');
+    if(!planet.discovered) TC(planet.resource,planetPos.x,planetPos.y+planetSize+14,F('',10),MU);
   }
-  for(const a of s.asteroids){
-    const pos=P(a.x,a.y);
-    if(OFF(pos.x,pos.y,60))continue;
-    RT(pos.x,pos.y,a.rot,0,()=>{
+  for(const asteroid of state.asteroids){
+    const rockPos=proj(asteroid.x,asteroid.y);
+    if(OFF(rockPos.x,rockPos.y,60))continue;
+    RT(rockPos.x,rockPos.y,asteroid.rot,0,()=>{
     BP();
-    for(let i=0;i<a.verts.length;i+=1){
-      const ang=(i/a.verts.length)*TAU;
-      const r=a.radius*a.verts[i];
-      if(i===0) MV(CS(ang)*r,SN(ang)*r);
-      else LT(CS(ang)*r,SN(ang)*r);
+    for(let i=0;i<asteroid.verts.length;i++){
+      const ang=(i/asteroid.verts.length)*TAU;
+      const rockR=asteroid.radius*asteroid.verts[i];
+      if(i===0) MV(CS(ang)*rockR,SN(ang)*rockR);
+      else LT(CS(ang)*rockR,SN(ang)*rockR);
     }
     c.closePath();
-    FL(a.hasOre?'#8a6f52':'#5d6472');
+    FL(asteroid.hasOre?'#8a6f52':'#5d6472');
     CF();
     SL('rgba(0,0,0,.4)',2);
     CK();
-    if(a.hasOre){
-      FD(GD,a.radius*.2,-a.radius*.15,3);
-      D(-a.radius*.3,a.radius*.3,2.5);
+    if(asteroid.hasOre){
+      FD(GD,asteroid.radius*.2,-asteroid.radius*.15,3);
+      D(-asteroid.radius*.3,asteroid.radius*.3,2.5);
     }
     });
   }
-  for(const p of s.pickups){
-    const pos=P(p.x,p.y);
-    const bob=SN(tm*5+p.x)*2;
-    if(p.kind==='ore'){
-      RT(pos.x,pos.y+bob,PI/4,0,()=>{
+  for(const pickup of state.pickups){
+    const pickupPos=proj(pickup.x,pickup.y);
+    const bob=SN(time*5+pickup.x)*2;
+    if(pickup.kind==='ore'){
+      RT(pickupPos.x,pickupPos.y+bob,PI/4,0,()=>{
       FR(GD,-5,-5,10,10);
       });
     }else{
-      FD(AC,pos.x,pos.y+bob,7);
+      FD(AC,pickupPos.x,pickupPos.y+bob,7);
       TA('center');
-      T('F',pos.x,pos.y+bob+3,F(700,9),'#04060f');
+      T('F',pickupPos.x,pickupPos.y+bob+3,F(700,9),'#04060f');
     }
   }
-  SL(C7,4+2*SH.craft.laser);
+  SL(C7,4+2*ship.craft.laser);
   c.shadowColor=AC;
   c.shadowBlur=16;
-  for(const l of s.lasers){
-    const a=P(l.x,l.y);
-    const b=P(l.x-l.vx*.06,l.y-l.vy*.06);
-    LN(b.x,b.y,a.x,a.y);
+  for(const laser of state.lasers){
+    const laserHead=proj(laser.x,laser.y);
+    const laserTail=proj(laser.x-laser.vx*.06,laser.y-laser.vy*.06);
+    LN(laserTail.x,laserTail.y,laserHead.x,laserHead.y);
   }
   c.shadowBlur=0;
-  for(const p of s.particles){
-    const pos=P(p.x,p.y);
-    GA(MX(0,p.life/p.max));
-    FD(p.color,pos.x,pos.y,p.size);
+  for(const mote of state.particles){
+    const motePos=proj(mote.x,mote.y);
+    GA(MX(0,mote.life/mote.max));
+    FD(mote.color,motePos.x,motePos.y,mote.size);
   }
   GA(1);
-  if(s.comet){
-    const cm=s.comet;
-    const cp=P(cm.x,cm.y);
+  if(state.comet){
+    const comet=state.comet;
+    const cometPos=proj(comet.x,comet.y);
     const tail=200;
-    const tx=cp.x-Math.sign(cm.vx)*tail;
-    const ty=cp.y-(cm.vy/Math.abs(cm.vx))*tail;
-    SL(L(cp.x,cp.y,tx,ty,[[0,'rgba(255,217,122,1)'],[1,'rgba(255,217,122,0)']]),7);
-    LN(cp.x,cp.y,tx,ty);
-    GL(cp.x,cp.y,2,52,[[0,'rgba(255,240,180,.95)'],[.4,'rgba(255,200,90,.5)'],[1,'rgba(255,200,90,0)']],52);
-    FD('#fff6d8',cp.x,cp.y,7);
-    TC('☄ KOMET EMAS',cp.x,cp.y-32,f71,'#ffd97a');
+    const tailX=cometPos.x-Math.sign(comet.vx)*tail;
+    const tailY=cometPos.y-(comet.vy/Math.abs(comet.vx))*tail;
+    SL(L(cometPos.x,cometPos.y,tailX,tailY,[[0,'rgba(255,217,122,1)'],[1,'rgba(255,217,122,0)']]),7);
+    LN(cometPos.x,cometPos.y,tailX,tailY);
+    GL(cometPos.x,cometPos.y,2,52,[[0,'rgba(255,240,180,.95)'],[.4,'rgba(255,200,90,.5)'],[1,'rgba(255,200,90,0)']],52);
+    FD('#fff6d8',cometPos.x,cometPos.y,7);
+    TC('☄ KOMET EMAS',cometPos.x,cometPos.y-32,f71,'#ffd97a');
   }
-  if(s.anomaly){
-    const an=s.anomaly;
-    const ap=P(an.x,an.y);
-    const pulse=1+.15*SN(tm*3);
-    const db=an.kind==='debris';
-    const ac=db?'255, 200, 87':'192, 132, 252';
-    const ac2=db?'255, 220, 130':'216, 180, 254';
-    DK('rgba('+ac+', 0.85)',db?3:2,[8,6],ap.x,ap.y,30*pulse);
-    SS('rgba('+ac+', 0.35)');
-    K(ap.x,ap.y,44*pulse);
-    GL(ap.x,ap.y,2,30,[[0,'rgba('+ac2+', 0.7)'],[1,'rgba('+ac+', 0)']],30);
-    TC(an.kind==='signal'?'?':an.kind==='debris'?'◆':'≋',ap.x,ap.y+6,F(700,16),db?GD:'#e9d5ff');
-    TC('◈ '+an.name.toUpperCase(),ap.x,ap.y-40,f71,db?GD:'#d8b4fe');
-    if(db&&an.reward)TC('+'+an.reward+' BIJIH',ap.x,ap.y+62,f81,GD);
-    if(an.kind==='signal'&&an.progress>0){
-      AR(AC,4,ap.x,ap.y,36,-TAU/4,-TAU/4+TAU*an.progress);
+  if(state.anomaly){
+    const anomaly=state.anomaly;
+    const anomalyPos=proj(anomaly.x,anomaly.y);
+    const anomalyPulse=1+.15*SN(time*3);
+    const isDebris=anomaly.kind==='debris';
+    const anomalyCol=isDebris?'255, 200, 87':'192, 132, 252';
+    const anomalyCol2=isDebris?'255, 220, 130':'216, 180, 254';
+    DK('rgba('+anomalyCol+', 0.85)',isDebris?3:2,[8,6],anomalyPos.x,anomalyPos.y,30*anomalyPulse);
+    SS('rgba('+anomalyCol+', 0.35)');
+    K(anomalyPos.x,anomalyPos.y,44*anomalyPulse);
+    GL(anomalyPos.x,anomalyPos.y,2,30,[[0,'rgba('+anomalyCol2+', 0.7)'],[1,'rgba('+anomalyCol+', 0)']],30);
+    TC(anomaly.kind==='signal'?'?':anomaly.kind==='debris'?'◆':'≋',anomalyPos.x,anomalyPos.y+6,F(700,16),isDebris?GD:'#e9d5ff');
+    TC('◈ '+anomaly.name.toUpperCase(),anomalyPos.x,anomalyPos.y-40,f71,isDebris?GD:'#d8b4fe');
+    if(isDebris&&anomaly.reward)TC('+'+anomaly.reward+' BIJIH',anomalyPos.x,anomalyPos.y+62,f81,GD);
+    if(anomaly.kind==='signal'&&anomaly.progress>0){
+      AR(AC,4,anomalyPos.x,anomalyPos.y,36,-TAU/4,-TAU/4+TAU*anomaly.progress);
     }
   }
-  if(SY==='kala'&&s.storm){
-    const st=s.storm,sp=P(st.x,st.y);
-    DK(WA(RD,.9),3,[10,8],sp.x,sp.y,st.radius,-tm*30);
+  if(sys==='kala'&&state.storm){
+    const storm=state.storm;
+    const stormPos=proj(storm.x,storm.y);
+    DK(WA(RD,.9),3,[10,8],stormPos.x,stormPos.y,storm.radius,-time*30);
     SS('rgba(255,107,107,.3)');
-    K(sp.x,sp.y,st.radius+12);
-    for(const rk of st.rocks){
-      const ra=rk.a+tm*rk.w;
-      RT(sp.x+CS(ra)*rk.r,sp.y+SN(ra)*rk.r,rk.rot+tm*rk.spin,0,()=>{
+    K(stormPos.x,stormPos.y,storm.radius+12);
+    for(const rock of storm.rocks){
+      const rockAng=rock.a+time*rock.w;
+      RT(stormPos.x+CS(rockAng)*rock.r,stormPos.y+SN(rockAng)*rock.r,rock.rot+time*rock.spin,0,()=>{
       BP();
-      for(let i=0;i<7;i+=1){const an=i/7*TAU,r=rk.size*rk.verts[i];i?LT(CS(an)*r,SN(an)*r):MV(CS(an)*r,SN(an)*r);}
+      for(let i=0;i<7;i++){
+        const an=i/7*TAU;
+        const r=rock.size*rock.verts[i];
+        if(i)LT(CS(an)*r,SN(an)*r);
+        else MV(CS(an)*r,SN(an)*r);
+      }
       c.closePath();
-      FL('#6a707c');CF();SL('rgba(0,0,0,.4)',2);CK();
+      FL('#6a707c');
+      CF();
+      SL('rgba(0,0,0,.4)',2);
+      CK();
       });
     }
-    for(const o of st.ores){
-      if(o.taken)continue;
-      const ox=sp.x+CS(o.a)*o.r,oy=sp.y+SN(o.a)*o.r,pu=20+3*SN(tm*3);
-      GL(ox,oy,2,pu,[[0,'rgba(255,200,87,.8)'],[1,'rgba(255,200,87,0)']],pu);
-      RT(ox,oy,PI/4,0,()=>{FR(GD,-6,-6,12,12);SL('#8a6a2f',1.5);c.strokeRect(-6,-6,12,12);});
-      TC('+10',ox,oy+24,f81,GD);
+    for(const ore of storm.ores){
+      if(ore.taken)continue;
+      const oreX=stormPos.x+CS(ore.a)*ore.r;
+      const oreY=stormPos.y+SN(ore.a)*ore.r;
+      const oreGlow=20+3*SN(time*3);
+      GL(oreX,oreY,2,oreGlow,[[0,'rgba(255,200,87,.8)'],[1,'rgba(255,200,87,0)']],oreGlow);
+      RT(oreX,oreY,PI/4,0,()=>{
+      FR(GD,-6,-6,12,12);
+      SL('#8a6a2f',1.5);
+      c.strokeRect(-6,-6,12,12);
+      });
+      TC('+10',oreX,oreY+24,f81,GD);
     }
-    TC('⚠ BADAI ASTEROID · +30 BIJIH',sp.x,sp.y-st.radius-14,f71,RD);
+    TC('⚠ BADAI ASTEROID · +30 BIJIH',stormPos.x,stormPos.y-storm.radius-14,f71,RD);
   }
-  if(SY==='kala'&&s.vortex){
-    const v=s.vortex;
-    const vp=P(v.x,v.y),vr=v.radius;
-    const sw=1+.1*SN(tm*2.2);
-    GL(vp.x,vp.y,4,vr*1.5,[[0,WA(C7,.4)],[.6,WA(C7,.12)],[1,WA(C7,0)]],vr*1.5);
+  if(sys==='kala'&&state.vortex){
+    const vortex=state.vortex;
+    const vortexPos=proj(vortex.x,vortex.y);
+    const vortexR=vortex.radius;
+    const vortexSwirl=1+.1*SN(time*2.2);
+    GL(vortexPos.x,vortexPos.y,4,vortexR*1.5,[[0,WA(C7,.4)],[.6,WA(C7,.12)],[1,WA(C7,0)]],vortexR*1.5);
     SS(WA(C7,.85));
-    for(let arm=0;arm<3;arm+=1){
+    for(let arm=0;arm<3;arm++){
       c.lineWidth=5-arm;
-      A(vp.x,vp.y,vr*(.3+arm*.28)*sw,tm*(.9+arm*.2)+arm*2.1,tm*(.9+arm*.2)+arm*2.1+4.2);
+      A(vortexPos.x,vortexPos.y,vortexR*(.3+arm*.28)*vortexSwirl,time*(.9+arm*.2)+arm*2.1,time*(.9+arm*.2)+arm*2.1+4.2);
     }
-    DK(v.armed?WA(C7,.9):WA(C7,.35),2,[10,6],vp.x,vp.y,vr+30,-tm*50);
-    FD('#bffaff',vp.x,vp.y,6);
-    TC('✦ PUSARAN GRAVITASI',vp.x,vp.y-vr-42,f71,'#9fe8f5');
-    if(v.sling){
+    DK(vortex.armed?WA(C7,.9):WA(C7,.35),2,[10,6],vortexPos.x,vortexPos.y,vortexR+30,-time*50);
+    FD('#bffaff',vortexPos.x,vortexPos.y,6);
+    TC('✦ PUSARAN GRAVITASI',vortexPos.x,vortexPos.y-vortexR-42,f71,'#9fe8f5');
+    if(vortex.sling){
       SL('#bffaff',3);
-      A(vp.x,vp.y,vr+42,PI/2,PI);
+      A(vortexPos.x,vortexPos.y,vortexR+42,PI/2,PI);
       SL('rgba(191,250,255,.55)',2);
-      A(vp.x,vp.y,vr+58,PI*.62,PI*.9);
-      const ax=vp.x,ay=vp.y+vr+42,a=PI/4;
+      A(vortexPos.x,vortexPos.y,vortexR+58,PI*.62,PI*.9);
+      const arrowX=vortexPos.x;
+      const arrowY=vortexPos.y+vortexR+42;
+      const arrowAng=PI/4;
       FL('#bffaff');
-      DM([[ax+CS(a)*14,ay+SN(a)*14],[ax+CS(a+2.6)*10,ay+SN(a+2.6)*10],[ax+CS(a-2.6)*10,ay+SN(a-2.6)*10]]);
-      TC('+12 DATA',vp.x-(vr+85)*.7071,vp.y+(vr+85)*.7071,f81,'#bffaff');
+      DM([[arrowX+CS(arrowAng)*14,arrowY+SN(arrowAng)*14],[arrowX+CS(arrowAng+2.6)*10,arrowY+SN(arrowAng+2.6)*10],[arrowX+CS(arrowAng-2.6)*10,arrowY+SN(arrowAng-2.6)*10]]);
+      TC('+12 DATA',vortexPos.x-(vortexR+85)*.7071,vortexPos.y+(vortexR+85)*.7071,f81,'#bffaff');
       SL('rgba(255,209,102,.6)',2);
       BP();
-      for(let j=0;j<=20;j+=1){const a=.6+j*.225,r=vr*(.92-j*.035),x=vp.x+CS(a)*r,y=vp.y+SN(a)*r;j?LT(x,y):MV(x,y);}
+      for(let j=0;j<=20;j++){
+        const ang=.6+j*.225;
+        const ringR=vortexR*(.92-j*.035);
+        const px=vortexPos.x+CS(ang)*ringR;
+        const py=vortexPos.y+SN(ang)*ringR;
+        if(j)LT(px,py);
+        else MV(px,py);
+      }
       CK();
-      for(let i=0;i<6;i+=1){
-        FD('rgba(255,209,102,'+(55+i*8)/100+')',vp.x+CS(.6+i*.9)*vr*(.92-i*.14),vp.y+SN(.6+i*.9)*vr*(.92-i*.14),3.5+i*.5);
+      for(let i=0;i<6;i++){
+        FD('rgba(255,209,102,'+(55+i*8)/100+')',vortexPos.x+CS(.6+i*.9)*vortexR*(.92-i*.14),vortexPos.y+SN(.6+i*.9)*vortexR*(.92-i*.14),3.5+i*.5);
       }
       SL('rgba(255,209,102,.85)',2);
-      for(const j of[2,10,18]){const a=.6+j*.225,r=vr*(.92-j*.035),x=vp.x+CS(a)*r,y=vp.y+SN(a)*r,k=vr*.1556,t=AT(CS(a)*r-SN(a)*k,-SN(a)*r-CS(a)*k);BP();MV(x+CS(t+2.5)*8,y+SN(t+2.5)*8);LT(x,y);LT(x+CS(t-2.5)*8,y+SN(t-2.5)*8);CK();}
+      for(const j of[2,10,18]){
+        const ang=.6+j*.225;
+        const ringR=vortexR*(.92-j*.035);
+        const px=vortexPos.x+CS(ang)*ringR;
+        const py=vortexPos.y+SN(ang)*ringR;
+        const headLen=vortexR*.1556;
+        const headAng=AT(CS(ang)*ringR-SN(ang)*headLen,-SN(ang)*ringR-CS(ang)*headLen);
+        BP();
+        MV(px+CS(headAng+2.5)*8,py+SN(headAng+2.5)*8);
+        LT(px,py);
+        LT(px+CS(headAng-2.5)*8,py+SN(headAng-2.5)*8);
+        CK();
+      }
     }
   }
-  if(SY==='kala'&&s.oldStation){
-    const o=s.oldStation,op=P(o.x,o.y);
-    if(op.x>-160&&op.x<VW+160&&op.y>-160&&op.y<VH+160){
-      const blink=.5+.5*SN(tm*3);
-      if(o.salvaged)GA(.45);
-      RT(op.x,op.y,-.12,0,()=>{
+  if(sys==='kala'&&state.oldStation){
+    const station=state.oldStation;
+    const stationPos=proj(station.x,station.y);
+    if(stationPos.x>-160&&stationPos.x<VW+160&&stationPos.y>-160&&stationPos.y<VH+160){
+      const blink=.5+.5*SN(time*3);
+      if(station.salvaged)GA(.45);
+      RT(stationPos.x,stationPos.y,-.12,0,()=>{
       FR('#7a5c38',-52,-5,104,10);
       FR('#3a4a5a',-52,-24,34,9);
       FR('#8a6a42',-16,-14,32,28);
-      RT(35,16,.5,0,()=>{FR('#2c3844',-17,-4,34,9);});
+      RT(35,16,.5,0,()=>{
+      FR('#2c3844',-17,-4,34,9);
+      });
       SL('rgba(0,0,0,.5)',1.5);
       c.strokeRect(-16,-14,32,28);
       GL(12,-14,1,12,[[0,'rgba(255,179,71,'+(.25+.5*blink).toFixed(2)+')'],[1,'rgba(255,179,71,0)']],12);
       FD(FM,12,-14,3);
       });
-      FD('rgba(120,120,130,.8)',op.x+58,op.y+26,2);D(op.x+62,op.y+18,1.5);
+      FD('rgba(120,120,130,.8)',stationPos.x+58,stationPos.y+26,2);
+      D(stationPos.x+62,stationPos.y+18,1.5);
       GA(1);
-      TC('✦ STASIUN TUA',op.x,op.y-44,f71,FM);
-      TC(o.salvaged?'SUDAH DIBONGKAR':'BONGKAR +18 BIJIH',op.x,op.y+40,F('',10),MU);
-      if(o.salvaged)T('+18 BIJIH · +10 DATA',op.x+78,op.y,f71,GD);
-      if(o.progress>0){
-        AR(FM,4,op.x,op.y,64,-TAU/4,-TAU/4+TAU*o.progress);
+      TC('✦ STASIUN TUA',stationPos.x,stationPos.y-44,f71,FM);
+      TC(station.salvaged?'SUDAH DIBONGKAR':'BONGKAR +18 BIJIH',stationPos.x,stationPos.y+40,F('',10),MU);
+      if(station.salvaged)T('+18 BIJIH · +10 DATA',stationPos.x+78,stationPos.y,f71,GD);
+      if(station.progress>0){
+        AR(FM,4,stationPos.x,stationPos.y,64,-TAU/4,-TAU/4+TAU*station.progress);
       }
     }
   }
-  // r85 ghost: Seruni; Kala only staged.
-  if(s.ghost&&(SY==='seruni'||s.ghost.staged)){
-    const g=s.ghost,gp=P(g.x,g.y);
-    if(gp.x>-160&&gp.x<VW+160&&gp.y>-160&&gp.y<VH+160){
-      const blink=.5+.5*SN(tm*1.8);
-      if(g.looted)GA(.45);
-      RT(gp.x,gp.y,-.12,0,()=>{
+  // Ghost wreck: lives in Seruni; a staged Kala frame may borrow it.
+  if(state.ghost&&(sys==='seruni'||state.ghost.staged)){
+    const ghost=state.ghost;
+    const ghostPos=proj(ghost.x,ghost.y);
+    if(ghostPos.x>-160&&ghostPos.x<VW+160&&ghostPos.y>-160&&ghostPos.y<VH+160){
+      const blink=.5+.5*SN(time*1.8);
+      if(ghost.looted)GA(.45);
+      RT(ghostPos.x,ghostPos.y,-.12,0,()=>{
       FR('#2c3844',-46,-6,84,12);
       FR('#1e2833',-46,-6,20,12);
       FR('#3d4c5e',38,-4,14,8);
@@ -481,28 +689,29 @@ export function createRenderer(canvas){
       SL('#4a5a6a',3);
       LN(-8,-6,-20,-34);
       FR('rgba(125,249,255,.25)',-30,-30,16,10);
-      if(!g.looted){
+      if(!ghost.looted){
         GL(30,-10,1,12,[[0,'rgba(125,249,255,'+(.25+.6*blink).toFixed(2)+')'],[1,'rgba(125,249,255,0)']],12);
         GA(.2+.8*blink);
         FD('#9fe8f5',30,-10,3);
       }
       });
       GA(1);
-      TC('✦ KAPAL HANTU',gp.x,gp.y-44,f71,'#9fe8f5');
-      TC(g.looted?'SUDAH DIJARAH':'JARAH +25 BIJIH',gp.x,gp.y+40,F('',10),g.looted?MU:GD);
-      if(g.looted)T('+25 BIJIH',gp.x+78,gp.y,f71,GD);
-      if(g.progress>0){
-        AR(C7,4,gp.x,gp.y,64,-TAU/4,-TAU/4+TAU*g.progress);
+      TC('✦ KAPAL HANTU',ghostPos.x,ghostPos.y-44,f71,'#9fe8f5');
+      TC(ghost.looted?'SUDAH DIJARAH':'JARAH +25 BIJIH',ghostPos.x,ghostPos.y+40,F('',10),ghost.looted?MU:GD);
+      if(ghost.looted)T('+25 BIJIH',ghostPos.x+78,ghostPos.y,f71,GD);
+      if(ghost.progress>0){
+        AR(C7,4,ghostPos.x,ghostPos.y,64,-TAU/4,-TAU/4+TAU*ghost.progress);
       }
     }
   }
-  // r87 cargo: Seruni; Kala only staged.
-  if(s.cargo&&(SY==='seruni'||s.cargo.staged)){
-    const k=s.cargo,kp=P(k.x,k.y);
-    if(kp.x>-160&&kp.x<VW+160&&kp.y>-160&&kp.y<VH+160){
-      const blink=.5+.5*SN(tm*2.4);
-      if(k.looted)GA(.45);
-      RT(kp.x,kp.y,-.12,0,()=>{
+  // Cargo hauler: same Seruni home, same staged-frame rule.
+  if(state.cargo&&(sys==='seruni'||state.cargo.staged)){
+    const cargo=state.cargo;
+    const cargoPos=proj(cargo.x,cargo.y);
+    if(cargoPos.x>-160&&cargoPos.x<VW+160&&cargoPos.y>-160&&cargoPos.y<VH+160){
+      const blink=.5+.5*SN(time*2.4);
+      if(cargo.looted)GA(.45);
+      RT(cargoPos.x,cargoPos.y,-.12,0,()=>{
       FR('#6e4a2f',-52,-8,104,16);
       FR('#5a3a24',-52,-8,20,16);
       FR('#a06a35',-40,-26,28,18);
@@ -512,166 +721,177 @@ export function createRenderer(canvas){
       c.strokeRect(-52,-8,104,16);
       SL('#8a6a42',3);
       LN(30,-8,44,-34);
-      if(!k.looted){
+      if(!cargo.looted){
         GL(44,-34,1,12,[[0,'rgba(255,209,102,'+(.25+.6*blink).toFixed(2)+')'],[1,'rgba(255,209,102,0)']],12);
         GA(.2+.8*blink);
         FD(C9,44,-34,3);
       }
       });
       GA(1);
-      TC('✦ KAPAL KARGO',kp.x,kp.y-44,f71,GN);
-      TC(k.looted?'SUDAH DIJARAH':'JARAH +40 BIJIH',kp.x,kp.y+40,F('',10),k.looted?MU:GD);
-      if(k.looted)T('+40 BIJIH',kp.x+78,kp.y,f71,GD);
-      if(k.progress>0){
-        AR(GN,4,kp.x,kp.y,64,-TAU/4,-TAU/4+TAU*k.progress);
+      TC('✦ KAPAL KARGO',cargoPos.x,cargoPos.y-44,f71,GN);
+      TC(cargo.looted?'SUDAH DIJARAH':'JARAH +40 BIJIH',cargoPos.x,cargoPos.y+40,F('',10),cargo.looted?MU:GD);
+      if(cargo.looted)T('+40 BIJIH',cargoPos.x+78,cargoPos.y,f71,GD);
+      if(cargo.progress>0){
+        AR(GN,4,cargoPos.x,cargoPos.y,64,-TAU/4,-TAU/4+TAU*cargo.progress);
       }
     }
   }
-  function DR(dp,d,label,sc){
-    RT(dp.x,dp.y,AT(SH.y-d.y,SH.x-d.x),sc||1,()=>{
+  function DR(dronePos,drone,label,sc){
+    RT(dronePos.x,dronePos.y,AT(ship.y-drone.y,ship.x-drone.x),sc||1,()=>{
     FL(RD);
     DM([[15,0],[-11,-10],[-6,0],[-11,10]]);
     });
-    for(let h=0;h<3;h+=1){
-      FD(h<d.hp?RD:'rgba(255,255,255,.18)',dp.x-8+h*8,dp.y+18,2);
+    for(let h=0;h<3;h++){
+      FD(h<drone.hp?RD:'rgba(255,255,255,.18)',dronePos.x-8+h*8,dronePos.y+18,2);
     }
-    TC(label,dp.x,dp.y+30,F(700,9),'#ff9a9a');
+    TC(label,dronePos.x,dronePos.y+30,F(700,9),'#ff9a9a');
   }
-  if(SY==='seruni'){
-    for(const d of s.drones){
-      const dp=P(d.x,d.y);
-      if(OFF(dp.x,dp.y,60))continue;
-      if(d.aggro){
+  if(sys==='seruni'){
+    for(const drone of state.drones){
+      const dronePos=proj(drone.x,drone.y);
+      if(OFF(dronePos.x,dronePos.y,60))continue;
+      if(drone.aggro){
         SL('rgba(255,107,107,.85)',2);
-        K(dp.x,dp.y,26+3*SN(tm*6));
-        TC('!',dp.x,dp.y-22,F(800,14),RD);
+        K(dronePos.x,dronePos.y,26+3*SN(time*6));
+        TC('!',dronePos.x,dronePos.y-22,F(800,14),RD);
       }
-      DR(dp,d,'BAJAK LAUT');
+      DR(dronePos,drone,'BAJAK LAUT');
     }
   }
-  if(SY==='kala'&&s.bossDrones){
-    for(const d of s.bossDrones){
-      const dp=P(d.x,d.y);
-      if(OFF(dp.x,dp.y,60))continue;
-      DR(dp,d,'PENGAWAL',1.4);
+  if(sys==='kala'&&state.bossDrones){
+    for(const drone of state.bossDrones){
+      const dronePos=proj(drone.x,drone.y);
+      if(OFF(dronePos.x,dronePos.y,60))continue;
+      DR(dronePos,drone,'PENGAWAL',1.4);
     }
   }
-  if(s.wreck){
-    const wp=P(s.wreck.x,s.wreck.y);
-    RT(wp.x,wp.y,.6,1.4,()=>{
+  if(state.wreck){
+    const wreckPos=proj(state.wreck.x,state.wreck.y);
+    RT(wreckPos.x,wreckPos.y,.6,1.4,()=>{
     FL('rgba(255,107,107,.38)');
     DM([[15,0],[-11,-10],[-6,0],[-11,10]]);
     SL('rgba(20,8,8,.75)',1.5);
-    BP();MV(-7,-7);LT(1,0);LT(-4,8);CK();
+    BP();
+    MV(-7,-7);
+    LT(1,0);
+    LT(-4,8);
+    CK();
     });
-    FD('rgba(120,120,130,.8)',wp.x-18,wp.y+12,2);D(wp.x+16,wp.y-10,2);D(wp.x+20,wp.y+9,1.5);
+    FD('rgba(120,120,130,.8)',wreckPos.x-18,wreckPos.y+12,2);
+    D(wreckPos.x+16,wreckPos.y-10,2);
+    D(wreckPos.x+20,wreckPos.y+9,1.5);
   }
-  if(s.boss){
-    const b=s.boss;
-    const bp=P(b.x,b.y);
-    const rs=BOSS.renderScale, vr=BOSS.radius*rs;
-    const enraged=b.phase>=2;
-    if(b.mode==='telegraph'){
-      const ap=P(b.aimX,b.aimY);
+  if(state.boss){
+    const boss=state.boss;
+    const bossPos=proj(boss.x,boss.y);
+    const renderScale=BOSS.renderScale;
+    const bossR=BOSS.radius*renderScale;
+    const enraged=boss.phase>=2;
+    if(boss.mode==='telegraph'){
+      const aimPos=proj(boss.aimX,boss.aimY);
       SL(WA(RD,.8),2);
       SD([10,6]);
-      LO(-tm*80);
-      LN(bp.x,bp.y,ap.x,ap.y);
+      LO(-time*80);
+      LN(bossPos.x,bossPos.y,aimPos.x,aimPos.y);
       SD([]);
       SS(WA(RD,.6));
-      K(ap.x,ap.y,18+4*SN(tm*8));
+      K(aimPos.x,aimPos.y,18+4*SN(time*8));
     }
-    RT(bp.x,bp.y,tm*.6,0,()=>{DK(enraged?WA(RD,.8):WA(C9,.7),2,[12,8],0,0,vr+14*rs);});
-    RT(bp.x,bp.y,AT(SH.y-b.y,SH.x-b.x),0,()=>{
-    FL(L(-vr,0,vr,0,[[0,enraged?'#7a1f16':'#8a6a1a'],[.5,enraged?'#ff5a4e':C9],[1,enraged?'#7a1f16':'#8a6a1a']]));
-    DM([[vr,0],[0,-vr*.75],[-vr*.8,0],[0,vr*.75]]);
+    RT(bossPos.x,bossPos.y,time*.6,0,()=>{
+    DK(enraged?WA(RD,.8):WA(C9,.7),2,[12,8],0,0,bossR+14*renderScale);
+    });
+    RT(bossPos.x,bossPos.y,AT(ship.y-boss.y,ship.x-boss.x),0,()=>{
+    FL(L(-bossR,0,bossR,0,[[0,enraged?'#7a1f16':'#8a6a1a'],[.5,enraged?'#ff5a4e':C9],[1,enraged?'#7a1f16':'#8a6a1a']]));
+    DM([[bossR,0],[0,-bossR*.75],[-bossR*.8,0],[0,bossR*.75]]);
     SL('rgba(255,240,180,.8)',1.5);
     CK();
     if(enraged){
       SL('rgba(60,8,4,.85)',2);
       BP();
-      MV(-vr*.6,-vr*.2);
-      LT(-vr*.1,vr*.2);
-      LT(vr*.3,-vr*.3);
-      LT(vr*.6,vr*.1);
+      MV(-bossR*.6,-bossR*.2);
+      LT(-bossR*.1,bossR*.2);
+      LT(bossR*.3,-bossR*.3);
+      LT(bossR*.6,bossR*.1);
       CK();
     }
     });
-    const coreGlow=b.vulnerable?.95:.45;
-    GL(bp.x,bp.y,1,16*rs,[[0,'rgba(255, 240, 200, '+coreGlow+')'],[.5,WA(C9,coreGlow*.6)],[1,WA(C9,0)]],16*rs);
-    FD(b.vulnerable?'#fff6d8':C9,bp.x,bp.y,b.vulnerable?7*rs:5*rs);
+    const coreGlow=boss.vulnerable?.95:.45;
+    GL(bossPos.x,bossPos.y,1,16*renderScale,[[0,'rgba(255, 240, 200, '+coreGlow+')'],[.5,WA(C9,coreGlow*.6)],[1,WA(C9,0)]],16*renderScale);
+    FD(boss.vulnerable?'#fff6d8':C9,bossPos.x,bossPos.y,boss.vulnerable?7*renderScale:5*renderScale);
     const bw=72;
-    const bx=bp.x-bw/2;
-    const by=bp.y-vr-26;
+    const bx=bossPos.x-bw/2;
+    const by=bossPos.y-bossR-26;
     RB(c,'rgba(255,255,255,.15)',bx,by,bw,7,3.5);
-    for(let h=0;h<BOSS.hp;h+=1){
-      FR(h<b.hp?C9:'rgba(255,255,255,.12)',bx+2+h*((bw-4)/BOSS.hp),by+1.5,(bw-4)/BOSS.hp-2,4);
+    for(let h=0;h<BOSS.hp;h++){
+      FR(h<boss.hp?C9:'rgba(255,255,255,.12)',bx+2+h*((bw-4)/BOSS.hp),by+1.5,(bw-4)/BOSS.hp-2,4);
     }
-    TC('👑 PENJAGA RELIK · FASE '+b.phase,bp.x,by-6,f81,enraged?'#ff8a80':C9);
+    TC('👑 PENJAGA RELIK · FASE '+boss.phase,bossPos.x,by-6,f81,enraged?'#ff8a80':C9);
   }
-  for(const sh2 of s.bossShots||[]){
-    const sp=P(sh2.x,sh2.y);
-    if(sh2.drone){
-
-      const vl=HP(sh2.vx,sh2.vy)||1,ux=sh2.vx/vl,uy=sh2.vy/vl;
+  for(const shot of state.bossShots||[]){
+    const shotPos=proj(shot.x,shot.y);
+    if(shot.drone){
+      const vel=HP(shot.vx,shot.vy)||1;
+      const ux=shot.vx/vel;
+      const uy=shot.vy/vel;
       SL('rgba(255,107,107,.9)',3);
-      LN(sp.x-ux*90,sp.y-uy*90,sp.x,sp.y);
-      RT(sp.x,sp.y,AT(uy,ux),0,()=>{
+      LN(shotPos.x-ux*90,shotPos.y-uy*90,shotPos.x,shotPos.y);
+      RT(shotPos.x,shotPos.y,AT(uy,ux),0,()=>{
       FL('#ffd7d7');
       DM([[12,0],[-8,-4.5],[-12,0],[-8,4.5]]);
       });
       continue;
     }
-    GL(sp.x,sp.y,1,12,[[0,'rgba(255,220,220,.95)'],[.4,WA(RD,.6)],[1,WA(RD,0)]],12);
-    FD(RD,sp.x,sp.y,4.5);
+    GL(shotPos.x,shotPos.y,1,12,[[0,'rgba(255,220,220,.95)'],[.4,WA(RD,.6)],[1,WA(RD,0)]],12);
+    FD(RD,shotPos.x,shotPos.y,4.5);
   }
-  if(s.scanning>=0){
-    const p=s.planets[s.scanning];
-    const pp=P(p.x,p.y);
-    const sp0=SP0;
+  if(state.scanning>=0){
+    const planet=state.planets[state.scanning];
+    const planetPos=proj(planet.x,planet.y);
     c.save();
     SL(AC,10);
     c.shadowColor=AC;
     c.shadowBlur=36;
     SD([18,4]);
-    LO(-tm*60);
-    LN(SP0.x,SP0.y,pp.x,pp.y);
+    LO(-time*60);
+    LN(shipPos.x,shipPos.y,planetPos.x,planetPos.y);
     c.restore();
   }
-  if(s.waypoint){
-    const w=P(s.waypoint.x,s.waypoint.y);
+  if(state.waypoint){
+    const wayPos=proj(state.waypoint.x,state.waypoint.y);
     SL(AC,1.5);
     SD([5,4]);
-    K(w.x,w.y,12+2*SN(tm*4));
+    K(wayPos.x,wayPos.y,12+2*SN(time*4));
     SD([]);
-    WX(w.x,w.y);
+    WX(wayPos.x,wayPos.y);
   }
-  for(const t of s.trail||[]){
-    const tp=P(t.x,t.y);
-    GA(MX(0,t.life/t.max)*.75);
-    FD(FM,tp.x,tp.y,(1+3.5*(t.life/t.max))*(1+.5*SH.craft.engine));
+  for(const trailBit of state.trail||[]){
+    const trailPos=proj(trailBit.x,trailBit.y);
+    GA(MX(0,trailBit.life/trailBit.max)*.75);
+    FD(FM,trailPos.x,trailPos.y,(1+3.5*(trailBit.life/trailBit.max))*(1+.5*ship.craft.engine));
   }
   GA(1);
-  const spd=HP(SH.vx,SH.vy);
-  if(spd>240){
-    const ux=SH.vx/spd;
-    const uy=SH.vy/spd;
+  const speed=HP(ship.vx,ship.vy);
+  if(speed>240){
+    const ux=ship.vx/speed;
+    const uy=ship.vy/speed;
     SL('rgba(180,210,255,.22)',1.5);
-    for(let i=0;i<4;i+=1){
-      const px=(i*97+tm*300)%260-40;
-      const py=(i*61)%90-45;
-      const bx=SP0.x-ux*px-uy*py;
-      const by=SP0.y-uy*px+ux*py;
-      LN(bx,by,bx-ux*34,by-uy*34);
+    for(let i=0;i<4;i++){
+      const lineX=(i*97+time*300)%260-40;
+      const lineY=(i*61)%90-45;
+      const startX=shipPos.x-ux*lineX-uy*lineY;
+      const startY=shipPos.y-uy*lineX+ux*lineY;
+      LN(startX,startY,startX-ux*34,startY-uy*34);
     }
   }
-  RT(SP0.x,SP0.y,SH.angle,sc,()=>{
-  if(SH.invulnerable>0&&MF(tm*12)%2===0) GA(.35);
-  if(SH.thrusting){
+  RT(shipPos.x,shipPos.y,ship.angle,scale,()=>{
+  if(ship.invulnerable>0&&MF(time*12)%2===0){
+    GA(.35);
+  }
+  if(ship.thrusting){
     GL(-14,0,1,26,[[0,'rgba(255,179,71,.5)'],[1,'rgba(255,179,71,0)']],26);
-    const fl=12+6*SN(tm*30);
-    FL(L(-14,0,-14-fl,0,[[0,'#ffe08a'],[1,'rgba(255,120,40,0)']]));
-    DM([[-13,-5],[-14-fl,0],[-13,5]]);
+    const flameLen=12+6*SN(time*30);
+    FL(L(-14,0,-14-flameLen,0,[[0,'#ffe08a'],[1,'rgba(255,120,40,0)']]));
+    DM([[-13,-5],[-14-flameLen,0],[-13,5]]);
   }
   FL('#dfe8fa');
   DM([[22,0],[-12,-13],[-7,0],[-12,13]]);
@@ -685,116 +905,126 @@ export function createRenderer(canvas){
   CK();
   });
   GA(1);
-  if(SH.relicShield){const pu=1+.12*SN(tm*3);SL(GD,3);SD([8,6]);K(SP0.x,SP0.y,30*sc*pu);SD([]);GL(SP0.x,SP0.y,2,30*sc,[[0,'rgba(255,220,130,.7)'],[1,'rgba(255,200,87,0)']],30*sc);const ly=SP0.y-30*sc-(s.won?40:24);FR('rgba(4,8,20,.7)',SP0.x-46,ly,92,15);TC('PERISAI RELIK',SP0.x,ly+12,f71,GD);}
+  if(ship.relicShield){
+    const shieldPulse=1+.12*SN(time*3);
+    SL(GD,3);
+    SD([8,6]);
+    K(shipPos.x,shipPos.y,30*scale*shieldPulse);
+    SD([]);
+    GL(shipPos.x,shipPos.y,2,30*scale,[[0,'rgba(255,220,130,.7)'],[1,'rgba(255,200,87,0)']],30*scale);
+    const labelY=shipPos.y-30*scale-(state.won?40:24);
+    FR('rgba(4,8,20,.7)',shipPos.x-46,labelY,92,15);
+    TC('PERISAI RELIK',shipPos.x,labelY+12,f71,GD);
+  }
   }
 
   function AW(s){
   if(s.targetPlanet<0) return;
-  const p=s.planets[s.targetPlanet];
-  if(p.discovered) return;
-  const pos=PJ(s,p.x,p.y);
-  if(pos.x>0&&pos.x<SX&&pos.y>TH&&pos.y<VH-22) return;
-  const cx=490;
-  const cy=240;
-  const ang=AT(pos.y-cy,pos.x-cx);
-  const ex=MX(24,MN(SX-24,cx+CS(ang)*430));
-  const ey=MX(TH+24,MN(VH-46,cy+SN(ang)*190));
-  const d=MX(0,MR(HP(s.ship.x-p.x,s.ship.y-p.y)-p.size));
-  RT(ex,ey,ang,0,()=>{
+  const planet=s.planets[s.targetPlanet];
+  if(planet.discovered) return;
+  const screenPos=PJ(s,planet.x,planet.y);
+  if(screenPos.x>0&&screenPos.x<SX&&screenPos.y>TH&&screenPos.y<VH-22) return;
+  const hubX=490;
+  const hubY=240;
+  const ang=AT(screenPos.y-hubY,screenPos.x-hubX);
+  const arrowX=MX(24,MN(SX-24,hubX+CS(ang)*430));
+  const arrowY=MX(TH+24,MN(VH-46,hubY+SN(ang)*190));
+  const dist=MX(0,MR(HP(s.ship.x-planet.x,s.ship.y-planet.y)-planet.size));
+  RT(arrowX,arrowY,ang,0,()=>{
   FL(AC);
   DM([[12,0],[-8,-8],[-4,0],[-8,8]]);
   });
-  TC(p.name.toUpperCase()+' · '+d,ex,ey+22,f71,AC);
+  TC(planet.name.toUpperCase()+' · '+dist,arrowX,arrowY+22,f71,AC);
   }
 
   function HD(s){
   FR('rgba(4,8,20,.82)',0,0,VW,TH);
   FR(PE,0,TH,VW,1);
-  const SH=s.ship;
+  const ship=s.ship;
   TA('left');
   TB('middle');
   T('ASTRA CARTOGRAPHER',12,TH/2+1,F(800,15),AC);
   T('SISTEM '+(s.systemName||'SERUNI'),12,TH-8,F('',10),MU);
-  let hx=210;
+  let x=210;
   function cap(text,w){
-    T(text,hx,11,F(700,10),MU);
-    hx+=w;
+    T(text,x,11,F(700,10),MU);
+    x+=w;
   }
   function val(text){
-    T(text,hx,26,f74);
+    T(text,x,26,f74);
   }
   cap('BAHAN BAKAR',118);
-  MT(c,hx,15,84,9,SH.fuel/SH.fuelMax,SH.fuel<=25?RD:AC);
-  T(''+MC(SH.fuel),hx+90,20,f72,SH.fuel<=25?RD:TX);
-  hx+=128;
+  MT(c,x,15,84,9,ship.fuel/ship.fuelMax,ship.fuel<=25?RD:AC);
+  T(''+MC(ship.fuel),x+90,20,f72,ship.fuel<=25?RD:TX);
+  x+=128;
   cap('LAMBUNG',92);
-  MT(c,hx,15,70,9,SH.hull/SH.hullMax,SH.hull<=30?RD:GN);
-  T(''+MX(0,MC(SH.hull)),hx+76,20,f72);
-  hx+=108;
+  MT(c,x,15,70,9,ship.hull/ship.hullMax,ship.hull<=30?RD:GN);
+  T(''+MX(0,MC(ship.hull)),x+76,20,f72);
+  x+=108;
   cap('BIJIH',64);
-  val('⛏ '+SH.ore);
-  hx+=64;
+  val('⛏ '+ship.ore);
+  x+=64;
   if(!s.dataCollapsed){
     cap('DATA',56);
-    val('◈ '+SH.data);
-    hx+=56;
+    val('◈ '+ship.data);
+    x+=56;
   }
   const found=FC(s);
   cap('PETA',52);
   val(found+'/10');
-  hx+=56;
-  T(s.speedrun?'SPEEDRUN':'WAKTU',hx,11,F(700,10),MU);
-  T(CL(s.time),hx,26,F(700,13));
-  hx+=62;
-  T('SKOR',hx,11,F(700,10),MU);
-  const shown=s.over||s.won?s.score:MF(SH.data*10+SH.ore*5);
-  T(''+shown,hx,26,f74,GD);
-  T('M'+SH.craft.engine+'·L'+SH.craft.laser+'·H'+SH.craft.hull,hx+40,26,f71,GD);
-  const owned=['tank','shield','laser','scanner'].filter((id)=>SH.upgrades[id]).length;
-  hx+=98;
-  T('UPG',hx,11,F(700,10),MU);
-  for(let i=0;i<4;i+=1){
-    FD(i<owned?GD:'rgba(255,255,255,.18)',hx+8+i*13,24,4.5);
+  x+=56;
+  T(s.speedrun?'SPEEDRUN':'WAKTU',x,11,F(700,10),MU);
+  T(CL(s.time),x,26,F(700,13));
+  x+=62;
+  T('SKOR',x,11,F(700,10),MU);
+  const shown=s.over||s.won?s.score:MF(ship.data*10+ship.ore*5);
+  T(''+shown,x,26,f74,GD);
+  T('M'+ship.craft.engine+'·L'+ship.craft.laser+'·H'+ship.craft.hull,x+40,26,f71,GD);
+  const owned=['tank','shield','laser','scanner'].filter((id)=>ship.upgrades[id]).length;
+  x+=98;
+  T('UPG',x,11,F(700,10),MU);
+  for(let i=0;i<4;i++){
+    FD(i<owned?GD:'rgba(255,255,255,.18)',x+8+i*13,24,4.5);
   }
   const diffLabel={easy:'MUDAH',normal:'NORMAL',hard:'SULIT'}[s.difficulty]||'NORMAL';
-  T(diffLabel,hx+62,20,F(800,10),s.difficulty==='hard'?RD:s.difficulty==='easy'?GN:MU);
+  T(diffLabel,x+62,20,F(800,10),s.difficulty==='hard'?RD:s.difficulty==='easy'?GN:MU);
   }
 
   function FW(text,x,y,maxW,lh,maxLines){
   maxLines=maxLines||99;
   const words=text.split(' ');
   let line='';
-  let yy=y;
+  let row=y;
   let lines=1;
   for(const w of words){
     const test=line?line+' '+w:w;
     if(MW(test)>maxW&&line){
-      c.fillText(line,x,yy);
+      c.fillText(line,x,row);
       line=w;
-      yy+=lh;
+      row+=lh;
       lines+=1;
       if(lines>=maxLines){
         let tail=line;
         while(tail.length>1&&MW(tail+'…')>maxW) tail=tail.slice(0,-1);
-        c.fillText(tail+'…',x,yy);
+        c.fillText(tail+'…',x,row);
         return lines;
       }
     }else line=test;
   }
-  c.fillText(line,x,yy);
+  c.fillText(line,x,row);
   return lines;
   }
 
   function PS(s,ui){
   ui=ui||{};
-  const PT=s.planets;
+  const planets=s.planets;
   FR(PN,SX,TH+1,VW-SX,VH-TH-1);
   FR(PE,SX,TH+1,1,VH-TH-1);
-  const qx=SX+12;
-  const qw=VW-SX-24;
+  const px=SX+12;
+  const pw=VW-SX-24;
   TA('left');
   TB('alphabetic');
-  T(ui.daily?'✦ TANTANGAN HARIAN':'✦ MISI',qx,TH+20,f81,GD);
+  T(ui.daily?'✦ TANTANGAN HARIAN':'✦ MISI',px,TH+20,f81,GD);
   const found=FC(s);
   const goal=s.won
     ?'Peta bintang lengkap!'
@@ -804,148 +1034,148 @@ export function createRenderer(canvas){
         ?'Terbang ke planet, tekan E untuk memindai.'
         :'Petakan '+(10-found)+' dunia lagi untuk melengkapi peta.';
   FS(F('',12),TX);
-  FW(goal,qx,TH+38,qw,15);
-  let yy=TH+62;
+  FW(goal,px,TH+38,pw,15);
+  let row=TH+62;
   if(s.craftOpen&&!s.won&&!s.over){
-    yy+=8;
-    FR('rgba(255,200,87,.16)',qx,yy,qw,100);
-    T('⚙ BENGKEL SALVAGE — tekan 5/6/7',qx+8,yy+16,f81,GD);
-    let cy=yy+34;
-    for(const t of CRAFT_TRACKS){
-      const lvl=s.ship.craft[t.id]||0;
-      const cost=lvl>=3?null:t.costs[lvl];
+    row+=8;
+    FR('rgba(255,200,87,.16)',px,row,pw,100);
+    T('⚙ BENGKEL SALVAGE — tekan 5/6/7',px+8,row+16,f81,GD);
+    let trackY=row+34;
+    for(const track of CRAFT_TRACKS){
+      const lvl=s.ship.craft[track.id]||0;
+      const cost=lvl>=3?null:track.costs[lvl];
       const afford=cost!==null&&s.ship.ore>=cost;
-      T('['+t.key+'] '+t.name+' '+'●'.repeat(lvl)+'○'.repeat(3-lvl)+' — '+(cost===null?'MAKS ✓':cost+' bijih'),qx+8,cy,f01,cost===null?GN:afford?TX:MU);
-      cy+=15;
+      T('['+track.key+'] '+track.name+' '+'●'.repeat(lvl)+'○'.repeat(3-lvl)+' — '+(cost===null?'MAKS ✓':cost+' bijih'),px+8,trackY,f01,cost===null?GN:afford?TX:MU);
+      trackY+=15;
     }
-    T('Bijih: '+s.ship.ore+' · U untuk menutup',qx+8,cy+2,f01,MU);
-    yy+=110;
+    T('Bijih: '+s.ship.ore+' · U untuk menutup',px+8,trackY+2,f01,MU);
+    row+=110;
   }
-  if(s.targetPlanet>=0&&!PT[s.targetPlanet].discovered){
-    const p=PT[s.targetPlanet];
-    const d=MX(0,MR(HP(s.ship.x-p.x,s.ship.y-p.y)-p.size));
-    T('◎ TARGET',qx,yy,f81,AC);
-    yy+=16;
-    T(p.name+' — '+p.resource,qx,yy,F(700,13));
-    yy+=16;
-    T('Jarak '+d+' · dalam jangkauan: '+(d<SHIP.scanRange?'YA — tekan E':'mendekat…'),qx,yy,f01,MU);
-    yy+=8;
+  if(s.targetPlanet>=0&&!planets[s.targetPlanet].discovered){
+    const planet=planets[s.targetPlanet];
+    const dist=MX(0,MR(HP(s.ship.x-planet.x,s.ship.y-planet.y)-planet.size));
+    T('◎ TARGET',px,row,f81,AC);
+    row+=16;
+    T(planet.name+' — '+planet.resource,px,row,F(700,13));
+    row+=16;
+    T('Jarak '+dist+' · dalam jangkauan: '+(dist<SHIP.scanRange?'YA — tekan E':'mendekat…'),px,row,f01,MU);
+    row+=8;
   }
   if(s.scanning>=0){
-    yy+=14;
-    T('MEMINDAI…',qx,yy,f71,AC);
-    yy+=8;
-    MT(c,qx,yy,qw,8,PT[s.scanning].scanProgress,AC);
-    yy+=14;
+    row+=14;
+    T('MEMINDAI…',px,row,f71,AC);
+    row+=8;
+    MT(c,px,row,pw,8,planets[s.scanning].scanProgress,AC);
+    row+=14;
   }
   if(s.anomaly&&!s.won&&!s.over){
-    const an=s.anomaly;
-    const ad=MX(0,MR(HP(s.ship.x-an.x,s.ship.y-an.y)));
-    yy+=12;
-    T('◈ ANOMALI',qx,yy,f81,'#c084fc');
-    yy+=16;
-    T(an.name+' — jarak '+ad,qx,yy,f72);
-    yy+=15;
+    const anomaly=s.anomaly;
+    const anomalyDist=MX(0,MR(HP(s.ship.x-anomaly.x,s.ship.y-anomaly.y)));
+    row+=12;
+    T('◈ ANOMALI',px,row,f81,'#c084fc');
+    row+=16;
+    T(anomaly.name+' — jarak '+anomalyDist,px,row,f72);
+    row+=15;
     FS(f01,MU);
-    const hintLines=FW(an.hint,qx,yy,qw,13,2);
-    yy+=hintLines*13;
-    if(an.kind==='signal'&&an.progress>0){
-      yy+=4;
-      MT(c,qx,yy,qw,8,an.progress,'#c084fc');
-      yy+=8;
+    const hintLines=FW(anomaly.hint,px,row,pw,13,2);
+    row+=hintLines*13;
+    if(anomaly.kind==='signal'&&anomaly.progress>0){
+      row+=4;
+      MT(c,px,row,pw,8,anomaly.progress,'#c084fc');
+      row+=8;
     }
-    yy+=4;
+    row+=4;
   }
   if(s.chainActive&&s.anomaly&&s.anomaly.chain){
-    yy+=12;
-    T('⛓ RANTAI '+(s.anomaly.chainStep+1)+'/3',qx,yy,f81,'#ffd97a');
-    yy+=15;
+    row+=12;
+    T('⛓ RANTAI '+(s.anomaly.chainStep+1)+'/3',px,row,f81,'#ffd97a');
+    row+=15;
     FS(f01,TX);
-    const cl=FW('Langkah '+(s.anomaly.chainStep+1)+' dari 3 — selesaikan untuk bonus akhir.',qx,yy,qw,13,2);
-    yy+=cl*13;
-    yy+=4;
+    const chainLines=FW('Langkah '+(s.anomaly.chainStep+1)+' dari 3 — selesaikan untuk bonus akhir.',px,row,pw,13,2);
+    row+=chainLines*13;
+    row+=4;
   }
-  if(s.system==='seruni'&&PT.every((p)=>p.discovered)&&!s.won){
-    yy+=12;
-    T('✦ GERBANG WARP',qx,yy,f81,AC);
-    yy+=15;
+  if(s.system==='seruni'&&planets.every((planet)=>planet.discovered)&&!s.won){
+    row+=12;
+    T('✦ GERBANG WARP',px,row,f81,AC);
+    row+=15;
     FS(f01,TX);
-    const gl=FW('Seruni lengkap! Terbang ke gerbang di timur laut untuk ke Sistem Kala.',qx,yy,qw,13,2);
-    yy+=gl*13;
-    yy+=4;
+    const gateLines=FW('Seruni lengkap! Terbang ke gerbang di timur laut untuk ke Sistem Kala.',px,row,pw,13,2);
+    row+=gateLines*13;
+    row+=4;
   }
   if(s.docked&&!s.won&&!s.over){
-    yy+=12;
-    T('⚙ BENGKEL STASIUN — tekan 1-4',qx,yy,f81,GD);
-    yy+=6;
-    FR(PE,qx,yy,qw,1);
-    yy+=15;
-    for(const u of UPGRADES){
-      const owned=s.ship.upgrades[u.id];
-      const afford=s.ship.ore>=u.cost;
-      T('['+u.key+'] '+u.name+' — '+(owned?'✓ TERPASANG':u.cost+' bijih'),qx,yy,f01,owned?GN:afford?TX:MU);
-      yy+=15;
+    row+=12;
+    T('⚙ BENGKEL STASIUN — tekan 1-4',px,row,f81,GD);
+    row+=6;
+    FR(PE,px,row,pw,1);
+    row+=15;
+    for(const upgrade of UPGRADES){
+      const owned=s.ship.upgrades[upgrade.id];
+      const afford=s.ship.ore>=upgrade.cost;
+      T('['+upgrade.key+'] '+upgrade.name+' — '+(owned?'✓ TERPASANG':upgrade.cost+' bijih'),px,row,f01,owned?GN:afford?TX:MU);
+      row+=15;
     }
-    yy+=2;
+    row+=2;
   }
   if(!s.logCollapsed){
-    yy+=12;
-    T('▤ LOG PENEMUAN',qx,yy,f81,GD);
-    yy+=6;
-    FR(PE,qx,yy,qw,1);
-    yy+=16;
+    row+=12;
+    T('▤ LOG PENEMUAN',px,row,f81,GD);
+    row+=6;
+    FR(PE,px,row,pw,1);
+    row+=16;
     const entries=s.log.slice(-6);
-    for(const e of entries){
-      T(CL(e.t),qx,yy,f01,MU);
+    for(const entry of entries){
+      T(CL(entry.t),px,row,f01,MU);
       FL(LG);
-      const lines=FW(e.text,qx+34,yy,qw-34,13,2);
-      yy+=4+lines*13;
-      if(yy>VH-178) break;
+      const lines=FW(entry.text,px+34,row,pw-34,13,2);
+      row+=4+lines*13;
+      if(row>VH-178) break;
     }
   }
   if(!s.mapCollapsed){
-    const my=VH-158;
-    T('⌖ PETA SISTEM',qx,my,f81,GD);
-    const mw=qw;
-    const mh=118;
-    const mx=qx;
-    const myy=my+8;
-    RB(c,'rgba(255,255,255,.05)',mx,myy,mw,mh,6);
+    const mapY=VH-158;
+    T('⌖ PETA SISTEM',px,mapY,f81,GD);
+    const mapW=pw;
+    const mapH=118;
+    const mapX=px;
+    const mapTop=mapY+8;
+    RB(c,'rgba(255,255,255,.05)',mapX,mapTop,mapW,mapH,6);
     SS(PE);
     CK();
-    const sx=mw/WORLD.width;
-    const sy=mh/WORLD.height;
-    FD(GD,mx+SUN.x*sx,myy+SUN.y*sy,4);
-    for(const p of PT){
-      FD(p.discovered?GN:'#8b93a3',mx+p.x*sx,myy+p.y*sy,p.discovered?4:3);
+    const scaleX=mapW/WORLD.width;
+    const scaleY=mapH/WORLD.height;
+    FD(GD,mapX+SUN.x*scaleX,mapTop+SUN.y*scaleY,4);
+    for(const planet of planets){
+      FD(planet.discovered?GN:'#8b93a3',mapX+planet.x*scaleX,mapTop+planet.y*scaleY,planet.discovered?4:3);
     }
     if(s.system==='seruni'){
-      FR(AC,mx+s.station.x*sx-2,myy+s.station.y*sy-2,4,4);
+      FR(AC,mapX+s.station.x*scaleX-2,mapTop+s.station.y*scaleY-2,4,4);
     }
     SS(AC);
-    K(mx+s.gate.x*sx,myy+s.gate.y*sy,4);
+    K(mapX+s.gate.x*scaleX,mapTop+s.gate.y*scaleY,4);
     if(s.system==='kala'&&s.vortex){
-      FD(C7,mx+s.vortex.x*sx,myy+s.vortex.y*sy,3);
+      FD(C7,mapX+s.vortex.x*scaleX,mapTop+s.vortex.y*scaleY,3);
     }
     if(s.system==='kala'&&s.oldStation){
-      FR(s.oldStation.salvaged?'rgba(255,179,71,.35)':FM,mx+s.oldStation.x*sx-2,myy+s.oldStation.y*sy-2,4,4);
+      FR(s.oldStation.salvaged?'rgba(255,179,71,.35)':FM,mapX+s.oldStation.x*scaleX-2,mapTop+s.oldStation.y*scaleY-2,4,4);
     }
     if(s.system==='seruni'&&s.ghost){
-      FR(s.ghost.looted?'rgba(125,249,255,.35)':C7,mx+s.ghost.x*sx-2,myy+s.ghost.y*sy-2,4,4);
+      FR(s.ghost.looted?'rgba(125,249,255,.35)':C7,mapX+s.ghost.x*scaleX-2,mapTop+s.ghost.y*scaleY-2,4,4);
     }
     if(s.system==='seruni'&&s.cargo){
-      FR(s.cargo.looted?'rgba(111,227,165,.35)':GN,mx+s.cargo.x*sx-2,myy+s.cargo.y*sy-2,4,4);
+      FR(s.cargo.looted?'rgba(111,227,165,.35)':GN,mapX+s.cargo.x*scaleX-2,mapTop+s.cargo.y*scaleY-2,4,4);
     }
     if(s.anomaly){
-      RT(mx+s.anomaly.x*sx,myy+s.anomaly.y*sy,PI/4,0,()=>{
+      RT(mapX+s.anomaly.x*scaleX,mapTop+s.anomaly.y*scaleY,PI/4,0,()=>{
       FR('#c084fc',-3,-3,6,6);
       });
     }
-    FD('#ffffff',mx+s.ship.x*sx,myy+s.ship.y*sy,3.5);
+    FD('#ffffff',mapX+s.ship.x*scaleX,mapTop+s.ship.y*scaleY,3.5);
     SS('rgba(255,255,255,.8)');
-    K(mx+s.ship.x*sx,myy+s.ship.y*sy,6);
+    K(mapX+s.ship.x*scaleX,mapTop+s.ship.y*scaleY,6);
     SS(WA(AC,.5));
-    c.strokeRect(mx+s.camera.x*sx,myy+s.camera.y*sy,SX*sx,VH*sy);
+    c.strokeRect(mapX+s.camera.x*scaleX,mapTop+s.camera.y*scaleY,SX*scaleX,VH*scaleY);
   }
   }
 
@@ -960,21 +1190,21 @@ export function createRenderer(canvas){
   if(s.ship.fuel<=25&&!s.over&&!s.won){
     TC('⚠ BAHAN BAKAR MENIPIS — MERAPAT KE STASIUN SURYA',490,TH+22,f72,RD);
   }
-  const fp2=flarePhase(s.time);
-  if(fp2)TC(fp2===2?'⚠ SUAR SURYA — BERLINDUNG DI BALIK PLANET!':'⚠ SUAR SURYA SEBENTAR LAGI — CARI PLANET!',250,TH+44,f72,fp2===2?GD:OR);
+  const flare=flarePhase(s.time);
+  if(flare)TC(flare===2?'⚠ SUAR SURYA — BERLINDUNG DI BALIK PLANET!':'⚠ SUAR SURYA SEBENTAR LAGI — CARI PLANET!',250,TH+44,f72,flare===2?GD:OR);
   }
 
   function GU(){
   FR('rgba(3,5,14,.78)',0,0,VW,VH);
-  const bw=680;
-  const bh=340;
-  const bx=(VW-bw)/2;
-  const by=64;
-  RB(c,PN,bx,by,bw,bh,12);
+  const panelW=680;
+  const panelH=340;
+  const panelX=(VW-panelW)/2;
+  const panelY=64;
+  RB(c,PN,panelX,panelY,panelW,panelH,12);
   SL(GD,2);
   CK();
   TA('center');
-  T('✦ PANDUAN AWAL — SS LONTARA',VW/2,by+40,F(800,22),GD);
+  T('✦ PANDUAN AWAL — SS LONTARA',VW/2,panelY+40,F(800,22),GD);
   const lines=[
   'Tujuan: petakan kesepuluh dunia Seruni dan Kala sebelum bahan bakar habis.',
   'WASD / Panah — terbang  ·  Klik — autopilot ke titik / target planet',
@@ -986,12 +1216,12 @@ export function createRenderer(canvas){
   'Kemajuan tersimpan otomatis; tekan C di layar judul untuk melanjutkan.',
   'P — jeda  ·  M — suara (termasuk musik latar).',
   ];
-  let y=by+74;
+  let row=panelY+74;
   for(const line of lines){
-    T(line,VW/2,y,F('',14));
-    y+=26;
+    T(line,VW/2,row,F('',14));
+    row+=26;
   }
-  T('— TEKAN SPASI / KLIK UNTUK MULAI —',VW/2,by+bh-28,F(800,16),AC);
+  T('— TEKAN SPASI / KLIK UNTUK MULAI —',VW/2,panelY+panelH-28,F(800,16),AC);
   TA('left');
   }
 
@@ -999,41 +1229,41 @@ export function createRenderer(canvas){
   FR('rgba(3,5,14,.3)',0,0,VW,VH);
   TA('center');
   T(title,VW/2,168,F(800,44),accent);
-  let y=206;
+  let row=206;
   for(const line of lines){
-    T(line,VW/2,y,F('',15));
-    y+=24;
+    T(line,VW/2,row,F('',15));
+    row+=24;
   }
   }
 
   function CX(s){
   FR('rgba(3,5,14,.82)',0,0,VW,VH);
-  const bw=900;
-  const bh=440;
-  const bx=(VW-bw)/2;
-  const by=20;
-  RB(c,PN,bx,by,bw,bh,12);
+  const panelW=900;
+  const panelH=440;
+  const panelX=(VW-panelW)/2;
+  const panelY=20;
+  RB(c,PN,panelX,panelY,panelW,panelH,12);
   SL(GD,2);
   CK();
   TA('center');
-  T('📖 CODEX — CATATAN PENJELAJAH',VW/2,by+36,F(800,22),GD);
-  const unlocked=CODEX.filter((e)=>s.codex&&s.codex[e.id]).length;
-  T(unlocked+'/'+CODEX.length+' entri ditemukan — petakan dunia, tangkap komet, dan kalahkan Penjaga Relik untuk melengkapinya.',VW/2,by+58,F('',12),MU);
+  T('📖 CODEX — CATATAN PENJELAJAH',VW/2,panelY+36,F(800,22),GD);
+  const unlocked=CODEX.filter((note)=>s.codex&&s.codex[note.id]).length;
+  T(unlocked+'/'+CODEX.length+' entri ditemukan — petakan dunia, tangkap komet, dan kalahkan Penjaga Relik untuk melengkapinya.',VW/2,panelY+58,F('',12),MU);
   TA('left');
-  const colW=(bw-72)/2;
-  const leftX=bx+24;
-  const rightX=bx+24+colW+24;
-  CODEX.forEach((entry,i)=>{
-    const col=i<7?0:1;
-    const row=i<7?i:i-7;
-    const x=col===0?leftX:rightX;
-    const y=by+82+row*46;
-    const isOpen=s.codex&&s.codex[entry.id];
-    T(isOpen?entry.title:'??? — belum ditemukan',x,y,F(800,12),isOpen?GD:MU);
-    FS(f01,isOpen?LG:'rgba(147,163,196,.6)');
-    FW(isOpen?entry.text:'Teruslah menjelajah — entri ini menanti ditemukan.',x,y+15,colW,13,2);
+  const colW=(panelW-72)/2;
+  const colLeft=panelX+24;
+  const colRight=panelX+24+colW+24;
+  CODEX.forEach((note,i)=>{
+    const colIdx=i<7?0:1;
+    const rowIdx=i<7?i:i-7;
+    const cellX=colIdx===0?colLeft:colRight;
+    const cellY=panelY+82+rowIdx*46;
+    const found=s.codex&&s.codex[note.id];
+    T(found?note.title:'??? — belum ditemukan',cellX,cellY,F(800,12),found?GD:MU);
+    FS(f01,found?LG:'rgba(147,163,196,.6)');
+    FW(found?note.text:'Teruslah menjelajah — entri ini menanti ditemukan.',cellX,cellY+15,colW,13,2);
   });
-  TC('— K / ESC / KLIK UNTUK MENUTUP —',VW/2,by+bh-16,F(800,14),AC);
+  TC('— K / ESC / KLIK UNTUK MENUTUP —',VW/2,panelY+panelH-16,F(800,14),AC);
   }
 
   function paint(screen,s,best,ui){
@@ -1058,17 +1288,17 @@ export function createRenderer(canvas){
     const diffId=ui.difficulty||'normal';
     const diffLabel='KESULITAN: ';
     const diffW=MW(diffLabel);
-    let dx=VW/2-90;
-    T(diffLabel,dx,322,f74,MU);
-    dx+=diffW+6;
+    let diffX=VW/2-90;
+    T(diffLabel,diffX,322,f74,MU);
+    diffX+=diffW+6;
     DIFFICULTY_ORDER.forEach((id,i)=>{
       const label='['+(i+1)+'] '+(id==='easy'?'MUDAH':id==='hard'?'SULIT':'NORMAL');
       const w=MW(label);
-      T(label,dx,322,f74,id===diffId?GD:MU);
-      dx+=w+24;
+      T(label,diffX,322,f74,id===diffId?GD:MU);
+      diffX+=w+24;
     });
     const srLabel='[R] SPEEDRUN: '+(ui.speedrun?'ON':'OFF');
-    T(srLabel,dx+8,322,f74,ui.speedrun?GD:MU);
+    T(srLabel,diffX+8,322,f74,ui.speedrun?GD:MU);
     const save=ui.save||null;
     const launchY=save?404:372;
     if(save){
@@ -1097,17 +1327,13 @@ export function createRenderer(canvas){
   if(screen===SCREEN_PAUSED){
     VL('JEDA',['Permainan dijeda.','Tekan P atau Spasi untuk melanjutkan.'],AC);
   }else if(screen===SCREEN_OVER){
-    const cause=s.cause==='fuel'
-      ?'Bahan bakar habis — kapal terdampar di kehampaan.'
-      :s.cause==='sun'
-        ?'Kapal terbakar oleh korona Seruni.'
-        :s.cause==='flare'
-          ?'Kapal hangus oleh Suar Surya — berlindung di balik planet.'
-          :s.cause==='drone'
-          ?'Kapal ditembak jatuh oleh bajak laut.'
-          :s.cause==='boss'
-            ?'Kapal dihancurkan oleh Penjaga Relik.'
-            :'Lambung hancur — kapal karam di sabuk asteroid.';
+    let cause;
+    if(s.cause==='fuel') cause='Bahan bakar habis — kapal terdampar di kehampaan.';
+    else if(s.cause==='sun') cause='Kapal terbakar oleh korona Seruni.';
+    else if(s.cause==='flare') cause='Kapal hangus oleh Suar Surya — berlindung di balik planet.';
+    else if(s.cause==='drone') cause='Kapal ditembak jatuh oleh bajak laut.';
+    else if(s.cause==='boss') cause='Kapal dihancurkan oleh Penjaga Relik.';
+    else cause='Lambung hancur — kapal karam di sabuk asteroid.';
     const charted=FC(s);
     const overLines=[cause,'Dunia terpetakan: '+charted+'/10   ·   Skor: '+s.score+'   ·   Terbaik: '+best];
     if(ui.daily) overLines.push('Tantangan harian: '+charted+'/'+ui.daily.planets+' dunia · '+s.ship.ore+'/'+ui.daily.ore+' bijih — target belum tercapai.');
@@ -1135,8 +1361,8 @@ export function createRenderer(canvas){
     VL(ui.daily?'TANTANGAN HARIAN SELESAI!':'PETA BINTANG LENGKAP!',lines,GD);
   }
   if(s.warpFlash>0){
-    const a=MN(.45,s.warpFlash*.6);
-    FR(G(VW/2,VH/2,40,760,[[0,'rgba(255, 255, 255, '+a+')'],[.5,WA(AC,a*.6)],[1,WA(AC,0)]]),0,0,VW,VH);
+    const flashA=MN(.45,s.warpFlash*.6);
+    FR(G(VW/2,VH/2,40,760,[[0,'rgba(255, 255, 255, '+flashA+')'],[.5,WA(AC,flashA*.6)],[1,WA(AC,0)]]),0,0,VW,VH);
   }
   TA('left');
   }
