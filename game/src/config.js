@@ -1,6 +1,4 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x480 logical
-// area; the renderer scales it to the window, so no rule depends on the screen size. The
-// world itself is much bigger (WORLD 3200x2000) and the camera follows the ship.
+// Every tuning number and colour in one place (playfield 1280x480, world 3200x2000).
 export const VIEW = { width: 1280, height: 480 };
 export const WORLD = { width: 3200, height: 2000 };
 
@@ -12,10 +10,10 @@ export const SHIP = {
   thrust: 280, // px/s^2
   maxSpeed: 350,
   drag: 0.45, // velocity lost per second when not thrusting
-  turn: 0, // the ship points along its velocity; no separate turning
+  turn: 0,
   scanRange: 170,
   scanTime: 1.8, // seconds held near a planet to chart it
-  scanMaxSpeed: 150, // the ship must be slower than this for a scan to progress
+  scanMaxSpeed: 150,
   dockRange: 90, // distance to the solar station that refuels
 };
 
@@ -142,12 +140,7 @@ export const DIFFICULTY = {
 };
 export const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
 
-/**
- * Chained anomaly arcs: three-step story missions. Resolving two ordinary
- * anomalies starts the next arc; each step's completion spawns the next, with
- * escalating rewards, and the final step pays a big bonus. A step left to fade
- * breaks the chain.
- */
+/** Chained anomaly arcs: three-step story missions with escalating rewards. */
 export const CHAIN_ARCS = [
   {
     id: 'penjaga', name: 'Sinyal Penjaga Kuno',
@@ -181,15 +174,11 @@ export const CHAIN_ARCS = [
   },
 ];
 
-/**
- * Pirate drones: slow, telegraphed hunters guarding Bima and Mahesa. They close
- * in when the ship comes near and shoot for small hull damage; the mining laser
- * destroys one in three hits, and a wreck pays ore.
- */
+/** Pirate drones: slow hunters guarding Bima and Mahesa; 3 laser hits wreck one. */
 export const DRONES = {
   count: 2,
   homePlanets: [1, 3], // Bima and Mahesa
-  speed: 70, // far slower than the ship, so the player can always escape
+  speed: 70,
   aggroRange: 320,
   hitRange: 42,
   damage: 6,
@@ -224,8 +213,7 @@ export const BOSS = {
   damage: 8, // hull lost per boss shot
   award: 200, // score bonus for defeating it
   awakenRange: 420, // ship within this of Tara wakes it
-  // Phase 1 (hp 7-9): slow 3-way radial bursts. Phase 2 (hp 4-6): aimed bolts after
-  // a telegraph. Phase 3 (hp 1-3): both, faster.
+  // Phases: 1 (hp 7-9) radial bursts; 2 (4-6) aimed bolts; 3 (1-3) both, faster.
   phase2Hp: 6, // hp <= 6 enters phase 2
   phase3Hp: 3, // hp <= 3 enters phase 3
   burstInterval: 2.2,
@@ -234,7 +222,7 @@ export const BOSS = {
   aimSpeed: 260,
   aimInterval: 2.6,
   vulnerableMult: 2, // laser hits during a telegraph deal double damage
-  renderScale: 2, // RENDER ONLY: the body draws 2x the 34 px hitbox; gameplay untouched.
+  renderScale: 2,
 };
 
 /** The Old Station in Kala: a derelict station drifting in the far south-west,
@@ -258,6 +246,9 @@ export const VORTEX = {
  * ring. Flying through it batters the hull; the Relic Shield absorbs one hit.
  * Three gold ores (+10 each) sit deep inside the ring — the gamble for entering. */
 export const ASTORM = { x: SUN.x - 900, y: SUN.y + 620, radius: 110, damage: 8, rocks: 9, oreValue: 10, ores: 3 };
+
+/** Kapal Hantu (Seruni): hold E to board once — +25 ore, -1 hull (shield absorbs). */
+export const GHOST = { x: SUN.x - 700, y: SUN.y - 550, size: 46, ore: 25, hullCost: 1, lootTime: 2, lootRange: 110 };
 
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */

@@ -1,5 +1,5 @@
 import {
-  BOSS, CODEX, DIFFICULTY_ORDER, FONT, PALETTE, SHIP, SPEEDRUN, SUN,
+  BOSS, CODEX, DIFFICULTY_ORDER, FONT, GHOST, PALETTE, SHIP, SPEEDRUN, SUN,
   TITLE_CONTINUE, UPGRADES, VIEW, WORLD, flarePhase,
 } from './config.js';
 import { CRAFT_TRACKS } from './upgrades.js';
@@ -465,6 +465,36 @@ export function createRenderer(canvas){
         }
       }
     }
+    // Kapal Hantu: drifting wreck, blinking light; Seruni always, Kala only staged.
+    if(s.ghost&&(SY==='seruni'||s.ghost.staged)){
+      const g=s.ghost,gp=P(g.x,g.y);
+      if(gp.x>-160&&gp.x<VW+160&&gp.y>-160&&gp.y<VH+160){
+        const blink=.5+.5*SN(tm*1.8);
+        if(g.looted)GA(.45);
+        RT(gp.x,gp.y,-.12,0,()=>{
+        FR('#2c3844',-46,-6,84,12);
+        FR('#1e2833',-46,-6,20,12);
+        FR('#3d4c5e',38,-4,14,8);
+        SL('rgba(0,0,0,0.5)',1.5);
+        c.strokeRect(-46,-6,84,12);
+        SL('#4a5a6a',3);
+        LN(-8,-6,-20,-34);
+        FR('rgba(125,249,255,0.25)',-30,-30,16,10);
+        if(!g.looted){
+          GL(30,-10,1,12,[[0,'rgba(125,249,255,'+(0.25+0.6*blink).toFixed(2)+')'],[1,'rgba(125,249,255,0)']],12);
+          GA(0.2+0.8*blink);
+          FD('#9fe8f5',30,-10,3);
+        }
+        });
+        GA(1);
+        TC('✦ KAPAL HANTU',gp.x,gp.y-44,f71,'#9fe8f5');
+        TC(g.looted?'SUDAH DIJARAH':'JARAH +25 BIJIH',gp.x,gp.y+40,F('',10),g.looted?MU:GD);
+        if(g.looted)T('+25 BIJIH',gp.x+78,gp.y,f71,GD);
+        if(g.progress>0){
+          AR(C7,4,gp.x,gp.y,64,-TAU/4,-TAU/4+TAU*g.progress);
+        }
+      }
+    }
     function paintDrone(dp,d,label,sc){
       RT(dp.x,dp.y,AT(SH.y-d.y,SH.x-d.x),sc||1,()=>{
       FL(RD);
@@ -867,6 +897,9 @@ export function createRenderer(canvas){
       }
       if(s.system==='kala'&&s.oldStation){
         FR(s.oldStation.salvaged?'rgba(255,179,71,0.35)':FM,mx+s.oldStation.x*sx-2,myy+s.oldStation.y*sy-2,4,4);
+      }
+      if(s.system==='seruni'&&s.ghost){
+        FR(s.ghost.looted?'rgba(125,249,255,0.35)':C7,mx+s.ghost.x*sx-2,myy+s.ghost.y*sy-2,4,4);
       }
       if(s.anomaly){
         RT(mx+s.anomaly.x*sx,myy+s.anomaly.y*sy,PI/4,0,()=>{

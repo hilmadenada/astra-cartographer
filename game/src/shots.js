@@ -252,6 +252,12 @@ export function stageShot(name, world) {
       st.vortex.x = tara.x + 320;
       st.vortex.y = tara.y + 140;
       st.vortex.sling = true; // show the slingshot path in the still
+      // r85: the Ghost Ship reads in the boss frame, lower-left — clear of
+      // the ship trail, the boss and its drones, and the vortex. Staged for
+      // the shot only (staged=true); the real wreck lives in Seruni.
+      st.ghost.x = st.camera.x + 220;
+      st.ghost.y = st.camera.y + 380;
+      st.ghost.staged = true;
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k += 1) {
         const a = (k / 8) * Math.PI * 2;

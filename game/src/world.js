@@ -1,10 +1,10 @@
 // Seruni + Kala: one ship, ten chartable worlds, belt, station, drones, boss.
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function texFor(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -51,6 +51,7 @@ export function createWorld(random, opts = {}) {
   for (let i = 0; i < ASTORM.rocks; i += 1) s.storm.rocks.push({ a: srn() * TAU, r: 26 + srn() * (ASTORM.radius - 46), w: 0.08 + srn() * 0.14, size: 9 + srn() * 13, rot: srn() * TAU, spin: (srn() - 0.5) * 0.5, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
   for (let i = 0; i < ASTORM.ores; i += 1) s.storm.ores.push({ a: srn() * TAU, r: 30 + srn() * 40, taken: false });
   s.oldStation = { ...OLD_STATION, salvaged: false, progress: 0, hinted: false };
+  s.ghost = { ...GHOST, looted: false, progress: 0, hinted: false };
   s.codex = {};
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
   s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.moteTimer = 5;
@@ -589,6 +590,29 @@ export function createWorld(random, opts = {}) {
     }
    } else if (o.progress > 0) o.progress = max(0, o.progress - dt * 0.5);
   }
+  // Kapal Hantu (Seruni only): hold E close and slow to board, once — +25 ore, -1 hull.
+  if (s.system === 'seruni' && s.ghost && !s.ghost.looted) {
+   const g = s.ghost, gd = ds(g);
+   if (gd >= GHOST.lootRange) { if (g.progress > 0) g.progress = max(0, g.progress - dt * 0.5); }
+   else {
+    if (!g.hinted) { g.hinted = true; log('👻 Kapal Hantu — tahan E untuk menaikinya.'); }
+    if (!controls.scan) { if (g.progress > 0) g.progress = max(0, g.progress - dt * 0.5); }
+    else if (hypot(sh.vx, sh.vy) > SHIP.scanMaxSpeed) g.progress = max(0, g.progress - dt / GHOST.lootTime * 0.5);
+    else {
+     g.progress += dt / GHOST.lootTime;
+     if (g.progress >= 1) {
+      g.looted = true; g.progress = 0;
+      sh.ore += GHOST.ore;
+      burst(g.x, g.y, '#9fe8f5', 24, 200);
+      shk(0.2);
+      events |= EVENT_GHOST;
+      log(`Kapal Hantu dijarah! +${GHOST.ore} bijih dari palka.`);
+      const hr = hurt(GHOST.hullCost, EVENT_GHOST, `Kapal Hantu menggores lambung! -${GHOST.hullCost}.`, 'ghost', 'Kapal hancur di Kapal Hantu.', null);
+      if (hr) return hr;
+     }
+    }
+   }
+  }
   if (s.system === 'seruni') {
    for (let i = s.drones.length - 1; i >= 0; i--) {
     const d = s.drones[i];
@@ -803,7 +827,7 @@ export function createWorld(random, opts = {}) {
     ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: seruni.map((p) => p.discovered),
     kala: kala.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -841,6 +865,7 @@ export function createWorld(random, opts = {}) {
    s.seruniTime = typeof save.seruniTime === 'number' ? save.seruniTime : null;
    if (kala[2] && kala[2].discovered) s.bossDefeated = true;
    if (save.oldStationSalvaged) s.oldStation.salvaged = true;
+   if (save.ghostLooted) s.ghost.looted = true;
    s.camera.x = s.ship.x - 490;
    s.camera.y = s.ship.y - 240;
    log(`Perjalanan dilanjutkan — ${this.discovered()}/${TOTAL_PLANETS} dunia sudah terpetakan.`);
