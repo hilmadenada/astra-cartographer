@@ -736,6 +736,38 @@ export function createRenderer(canvas){
       }
     }
   }
+  // Relay tower: same Seruni home, same staged-frame rule.
+  if(s.relay&&(sys==='seruni'||s.relay.staged)){
+    const R0=s.relay;
+    const RY=proj(R0.x,R0.y);
+    if(RY.x>-160&&RY.x<VW+160&&RY.y>-160&&RY.y<VH+160){
+      const BL=.5+.5*SN(tm*2.0);
+      if(R0.looted)GA(.45);
+      RT(RY.x,RY.y,-.08,0,()=>{
+      FR('#2c3140',-14,0,28,8);
+      FR('#3a3f52',-4,-52,8,52);
+      FR('#4a5068',-20,-40,40,4);
+      FR('#4a5068',-14,-26,28,4);
+      SL('rgba(0,0,0,.5)',1.5);
+      c.strokeRect(-4,-52,8,52);
+      FD('#7d8aa8',-16,-56,9);
+      SL('#5a6480',2);
+      LN(-8,-52,-16,-56);
+      if(!R0.looted){
+        GL(0,-56,1,12,[[0,'rgba(183,140,255,'+(.25+.6*BL).toFixed(2)+')'],[1,'rgba(183,140,255,0)']],12);
+        GA(.2+.8*BL);
+        FD('#d6b8ff',0,-56,3);
+      }
+      });
+      GA(1);
+      TC('✦ MENARA RELAI',RY.x,RY.y-78,f71,'#c9a7ff');
+      TC(R0.looted?'SUDAH DIJARAH':'JARAH +30 BIJIH',RY.x,RY.y+40,F('',10),R0.looted?MU:GD);
+      if(R0.looted)T('+30 BIJIH',RY.x+78,RY.y,f71,GD);
+      if(R0.progress>0){
+        AR('#b78cff',4,RY.x,RY.y,64,-TAU/4,-TAU/4+TAU*R0.progress);
+      }
+    }
+  }
   function DR(DP,D0,label,sc){
     RT(DP.x,DP.y,AT(SH.y-D0.y,SH.x-D0.x),sc||1,()=>{
     FL(RD);
@@ -1165,6 +1197,9 @@ export function createRenderer(canvas){
     }
     if(s.system==='seruni'&&s.cargo){
       FR(s.cargo.looted?'rgba(111,227,165,.35)':GN,X1+s.cargo.x*X2-2,T1+s.cargo.y*Y2-2,4,4);
+    }
+    if(s.system==='seruni'&&s.relay){
+      FR(s.relay.looted?'rgba(183,140,255,.35)':'#b78cff',X1+s.relay.x*X2-2,T1+s.relay.y*Y2-2,4,4);
     }
     if(s.anomaly){
       RT(X1+s.anomaly.x*X2,T1+s.anomaly.y*Y2,PI/4,0,()=>{

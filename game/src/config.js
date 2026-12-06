@@ -253,6 +253,12 @@ export const GHOST = { x: SUN.x - 700, y: SUN.y - 550, size: 46, ore: 25, hullCo
 /** Kapal Kargo (Seruni): hold E to board once — +40 ore, -2 hull, 3 s (shield absorbs). */
 export const CARGO = { x: SUN.x + 650, y: SUN.y + 515, size: 52, ore: 40, hullCost: 2, lootTime: 3, lootRange: 110 };
 
+/** Menara Relai (Seruni): a derelict comms relay, its dish still turning —
+ * hold E to board once. +30 ore, -1 hull, 4 s (shield absorbs): the dish
+ * array is slow to align, so the hold is the longest of the three wrecks,
+ * but the scrape is light — the best ore per hull, the worst ore per second. */
+export const RELAY = { x: SUN.x - 650, y: SUN.y + 515, size: 48, ore: 30, hullCost: 1, lootTime: 4, lootRange: 110 };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {
