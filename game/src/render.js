@@ -405,7 +405,7 @@ export function createRenderer(canvas){
         RT(ox,oy,PI/4,0,()=>{FR(GD,-6,-6,12,12);SL('#8a6a2f',1.5);c.strokeRect(-6,-6,12,12);});
         TC('+10',ox,oy+24,f81,GD);
       }
-      TC('⚠ BADAI ASTEROID',sp.x,sp.y-st.radius-14,f71,RD);
+      TC('⚠ BADAI ASTEROID · +30 BIJIH',sp.x,sp.y-st.radius-14,f71,RD);
     }
     if(SY==='kala'&&s.vortex){
       const v=s.vortex;
