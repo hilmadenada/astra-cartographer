@@ -342,11 +342,10 @@ export function stageShot(name, world) {
       world.state.oldStation.progress = 1;
       world.state.oldStation.salvaged = true;
       ship.angle = Math.PI; // r72: face the debris ring, not the station — the nose enters it
-      // r72: stage the Puing Kuno debris ring ON the ship's nose in the
-      // survey frame — dist 50, just outside the 44 px trigger, so the
-      // nose (22 px) crosses the ring line: the ship reads as flying
-      // through the ring, a real reachable state, not a frozen cheat.
-      world.state.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: ship.x - 50, y: ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
+      // r73: stage the ship clearly INSIDE the Puing Kuno ring in the
+      // survey frame — dist 30, inside the 44 px trigger, so the gold
+      // circle cuts across the ship's body: a frozen moment at collection.
+      world.state.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: ship.x - 30, y: ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
