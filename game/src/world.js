@@ -4,7 +4,7 @@ import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function texFor(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -48,7 +48,7 @@ export function createWorld(random, opts = {}) {
   s.vortex = { ...VORTEX, armed: true }; s.bossDrones = [];
   s.oldStation = { ...OLD_STATION, salvaged: false, progress: 0, hinted: false };
   s.codex = {};
-  s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, thrusting: false };
+  s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
   s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.moteTimer = 5;
   s.anomaly = null; s.anomalyTimer = ANOMALY.firstAt; s.anomalyKind = 0; s.anomalyScanning = false;
   s.planets = PLANETS.map((p, i) => ({ ...p, discovered: false, scanProgress: 0, x: SUN.x + cos(p.angle) * p.orbit, y: SUN.y + sin(p.angle) * p.orbit, tex: texFor(p.kind, 0x51f7 + i * 7919) }));
@@ -145,7 +145,9 @@ export function createWorld(random, opts = {}) {
   const ds = (o) => hypot(sh.x - o.x, sh.y - o.y);
   const shk = (v) => { s.shake = max(s.shake, v); };
   const hb = (n, sp) => burst(sh.x, sh.y, '#ff6b6b', n, sp);
-  const hurt = (dm, ev, msg, c, om, cd) => { if (cd) cd.cooldown = DRONES.cooldown; sh.hull -= dm; sh.invulnerable = 0.8; shk(0.4); hb(12, 180); events |= ev; log(msg); if (sh.hull <= 0) { hb(40, 300); return over(c, om); } return 0; };
+  // Relic Shield: absorb one hit, no hull lost, the shield breaks.
+  const absorb = () => { if (!sh.relicShield) return false; sh.relicShield = false; sh.invulnerable = 0.8; shk(0.4); burst(sh.x, sh.y, '#ffc857', 18, 200); events |= EVENT_SHIELD; log('Perisai Relik menahan serangan!'); return true; };
+  const hurt = (dm, ev, msg, c, om, cd) => { if (cd) cd.cooldown = DRONES.cooldown; if (absorb()) return 0; sh.hull -= dm; sh.invulnerable = 0.8; shk(0.4); hb(12, 180); events |= ev; log(msg); if (sh.hull <= 0) { hb(40, 300); return over(c, om); } return 0; };
   for (const p of s.planets) { p.angle += p.speed * dt; const pos = pPos(p); p.x = pos.x; p.y = pos.y; }
   mvStn(dt);
   for (const a of s.asteroids) {
@@ -320,11 +322,12 @@ export function createWorld(random, opts = {}) {
    for (const a of s.asteroids) {
     const d = ds(a);
     if (d < a.radius + SHIP.radius - 2) {
+     const nx = (sh.x - a.x) / (d || 1), ny = (sh.y - a.y) / (d || 1);
+     sh.vx = nx * 260; sh.vy = ny * 260;
+     if (absorb()) { break; }
      sh.hull -= HULL_HIT;
      sh.invulnerable = INVULNERABLE;
      s.shake = 0.6;
-     const nx = (sh.x - a.x) / (d || 1), ny = (sh.y - a.y) / (d || 1);
-     sh.vx = nx * 260; sh.vy = ny * 260;
      burst(sh.x, sh.y, '#ff6b6b', 16, 200);
      events |= EVENT_HIT;
      log('Tabrakan asteroid! Lambung rusak.');
@@ -418,7 +421,8 @@ export function createWorld(random, opts = {}) {
    } else if (an.kind === 'debris') {
     const gain = stepDef ? stepDef.ore : ANOMALY.rewardDebrisOre;
     sh.ore += gain;
-    log(`Puing Kuno diambil! +${gain} bijih — relik peradaban lama.`);
+    sh.relicShield = true;
+    log(`Puing Kuno diambil! +${gain} bijih — Perisai Relik aktif!`);
    } else {
     const gain = stepDef ? stepDef.data : ANOMALY.rewardStormData;
     sh.data += gain;
@@ -775,7 +779,7 @@ export function createWorld(random, opts = {}) {
    const kala = s.system === 'seruni' ? s.planetsOther : s.planets;
    return {
     v: 1, difficulty: s.difficulty, system: s.system, time: floor(s.time), bonus: s.bonus,
-    ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
+    ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: seruni.map((p) => p.discovered),
     kala: kala.map((p) => p.discovered),
     anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
@@ -804,6 +808,7 @@ export function createWorld(random, opts = {}) {
    s.ship.hullMax = sv.hullMax ?? 100;
    s.ship.upgrades = { tank: false, shield: false, laser: false, scanner: false, ...sv.upgrades };
    s.ship.craft = { engine: 0, laser: 0, hull: 0, ...sv.craft };
+   s.ship.relicShield = sv.relicShield === true;
    s.time = save.time;
    s.bonus = save.bonus ?? 0;
    s.anomaliesResolved = save.anomaliesResolved ?? 0;

@@ -196,6 +196,10 @@ export function stageShot(name, world) {
       ship.angle = Math.atan2(b.y - ship.y, b.x - ship.x);
       b.aimX = ship.x;
       b.aimY = ship.y;
+      // r76: the Relic Shield is live in the boss duel — the ship collected
+      // a Puing Kuno relic, so the gold ring reads around it while the boss
+      // fires its burst at it.
+      ship.relicShield = true;
       // Camera pinned on the boss, not the midpoint: the boss lands
       // centre-right (screen ~640, ~180) exactly as before, Tara just
       // left of it, and the ship tucks behind Tara (~531, ~112) — so
@@ -347,6 +351,9 @@ export function stageShot(name, world) {
       world.state.oldStation.progress = 1;
       world.state.oldStation.salvaged = true;
       ship.angle = Math.PI; // r72: face the debris ring, not the station — the nose enters it
+      // r76: no shield in the survey frame — the autopilot may have picked
+      // one up mid-run, but only the boss frame shows it.
+      ship.relicShield = false;
       // r73: stage the ship clearly INSIDE the Puing Kuno ring in the
       // survey frame — dist 30, inside the 44 px trigger, so the gold
       // circle cuts across the ship's body: a frozen moment at collection.
@@ -367,6 +374,9 @@ export function stageShot(name, world) {
     st.ship.x = st.camera.x + 640; st.ship.y = st.camera.y + 380;
     st.ship.vx = 0; st.ship.vy = 0; st.ship.angle = Math.PI;
     st.shake = 0; st.trail = [];
+    // r76: no shield in the victory frame either — the ring on the nose is
+    // the relic about to be collected, not one already carried.
+    st.ship.relicShield = false;
     st.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: st.ship.x - 30, y: st.ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
     return { screen: SCREEN_WIN, best: world.state.score };
   }
