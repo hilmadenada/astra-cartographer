@@ -1,8 +1,5 @@
-// Tantangan Harian — one new mission every day, the same for every player.
-// The date picks the seed, the seed picks the target, and the best score and
-// the win streak for that date live in this browser only. Nothing here touches
-// the DOM: main.js owns the storage, the run and the screens, and the pure
-// parts below are unit-tested from tests/logic.mjs.
+// Tantangan Harian: one new mission a day, same for every player.
+// Date picks the seed, seed picks the target; best score + streak live here only.
 import { createRandom } from './random.js';
 
 /** Bonus score for finishing a daily run, added to the run's own score. */
@@ -45,11 +42,7 @@ export function dailySeed(key) {
   return h >>> 0;
 }
 
-/**
- * The day's target, drawn from the seed: chart 4-6 worlds and mine 30-60 ore
- * in a single run, starting from one focus world. The same seed always gives
- * the same target.
- */
+/** The day's target from the seed: chart 4-6 worlds, mine 30-60 ore, one focus world. */
 export function dailyTarget(seed) {
   const rand = createRandom(seed);
   return {
@@ -168,10 +161,7 @@ export function dailyDone(storage, key) {
   }
 }
 
-/**
- * The win streak: consecutive finished days ending today, or yesterday when
- * today is not finished yet (the streak is still alive until midnight).
- */
+/** Win streak: consecutive finished days ending today (or yesterday, still alive till midnight). */
 export function dailyStreak(storage, key) {
   let streak = 0;
   let cursor = dailyDone(storage, key) ? key : dailyPrevKey(key);

@@ -65,8 +65,9 @@ export const UPGRADES = [
 ];
 
 /** The golden comet: a rare bonus crossing the system. Fly through it for data + ore.
- * Its tail sheds +2 ore fragments every 0.7 s — chase them before they fade in 8 s. */
-export const COMET = { interval: 50, speed: 300, rewardData: 15, rewardOre: 10, collectRadius: 52, fragOre: 2, fragEvery: 0.7, fragLife: 8 };
+ * Its tail sheds +2 ore fragments every 0.7 s — chase them before they fade in 8 s.
+ * Twenty-five seconds later its silver twin follows the mirrored diagonal. */
+export const COMET = { interval: 50, twinGap: 25, speed: 300, rewardData: 15, rewardOre: 10, collectRadius: 52, fragOre: 2, fragEvery: 0.7, fragLife: 8 };
 
 /** Side-mission anomalies: one appears about every 45 s, stays ~40 s, then fades. */
 export const ANOMALY = {
@@ -94,8 +95,7 @@ export const ANOMALY_KINDS = [
 export const SUN = { x: WORLD.width / 2, y: WORLD.height / 2, radius: 110 };
 export const STATION = { orbit: 230, size: 16, speed: 0.03, angle: 3.8 };
 
-/** Suar Surya: fixed-cycle solar flare — 3 s warning, then 8 s burning light.
- * An exposed ship loses hull; a planet between ship and sun is shelter. */
+/** Suar Surya: fixed-cycle flare — 3 s warning, 8 s burn; a planet between ship and sun is shelter. */
 export const FLARE = { period: 75, warnAt: 57, start: 60, duration: 8, damage: 4 };
 export function flarePhase(t){const p=t%FLARE.period;return p>=FLARE.start&&p<FLARE.start+FLARE.duration?2:p>=FLARE.warnAt&&p<FLARE.start?1:0;}
 
@@ -243,9 +243,7 @@ export const VORTEX = {
   data: 12, // data bonus per rim crossing
 };
 
-/** The Asteroid Storm in Kala: a drifting rock field inside a red warning
- * ring. Flying through it batters the hull; the Relic Shield absorbs one hit.
- * Three gold ores (+10 each) sit deep inside the ring — the gamble for entering. */
+/** Asteroid Storm (Kala): rock field in a red ring; hull battered inside, shield absorbs one hit; 3 gold ores (+10) deep inside. */
 export const ASTORM = { x: SUN.x - 900, y: SUN.y + 620, radius: 110, damage: 8, rocks: 9, oreValue: 10, ores: 3 };
 
 /** Kapal Hantu (Seruni): hold E to board once — +25 ore, -1 hull (shield absorbs). */
@@ -282,6 +280,7 @@ export const CODEX = [
   { id: 'tara', title: 'Tara — Cincin Emas', text: 'Cincin emas Tara adalah makam sekaligus perpustakaan. Di tengahnya bersemayam Penjaga Relik — makhluk terakhir dari peradaban yang mengukir Wisanggeni.' },
   { id: 'gate', title: 'Gerbang Warp', text: 'Gerbang ini lebih tua dari stasiun mana pun. Tidak ada yang membangunnya; ia ditemukan mengambang di timur laut Seruni, berdenyut seperti jantung yang menunggu.' },
   { id: 'comet', title: 'Komet Emas', text: 'Komet ini melintas setiap lima puluh detik — tidak, setiap lima puluh tahun. Waktu di sekitarnya berjalan aneh, dan para kartografer memanfaatkan itu untuk mengumpulkan data.' },
+  { id: 'comet2', title: 'Komet Perak', text: 'Kembaran Komet Emas di diagonal berlawanan, dua puluh lima detik di belakangnya. Ada yang bilang keduanya satu komet yang sama, dilihat dari dua waktu berbeda.' },
   { id: 'guardian', title: 'Penjaga Relik', text: 'Penjaga terakhir dari peradaban cincin. Ia tidak menyerang karena benci, melainkan karena tugas: hanya kartografer yang layak yang boleh membaca cincin Kala.' },
   { id: 'station', title: 'Stasiun Tua', text: 'Stasiun Tua melayang di sabuk luar Kala, ditinggalkan awaknya entah kapan. Lambungnya berkarat dan satu panel suryanya patah — tapi gudangnya masih menyimpan bijih dan data. Bongkar dengan hati-hati.' },
 ];
