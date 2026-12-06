@@ -46,9 +46,10 @@ export function createWorld(random, opts = {}) {
   s.warpFlash = 0;
   s.trail = []; s.bossShots = []; s.boss = null; s.bossDefeated = false; s.bossHintShown = false;
   s.vortex = { ...VORTEX, armed: true }; s.bossDrones = [];
-  s.storm = { ...ASTORM, rocks: [] };
+  s.storm = { ...ASTORM, rocks: [], ores: [] };
   const srn = createRandom(0xA570);
   for (let i = 0; i < ASTORM.rocks; i += 1) s.storm.rocks.push({ a: srn() * TAU, r: 26 + srn() * (ASTORM.radius - 46), w: 0.08 + srn() * 0.14, size: 9 + srn() * 13, rot: srn() * TAU, spin: (srn() - 0.5) * 0.5, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
+  for (let i = 0; i < ASTORM.ores; i += 1) s.storm.ores.push({ a: srn() * TAU, r: 30 + srn() * 40, taken: false });
   s.oldStation = { ...OLD_STATION, salvaged: false, progress: 0, hinted: false };
   s.codex = {};
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: diff.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: diff.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
@@ -350,6 +351,17 @@ export function createWorld(random, opts = {}) {
   if (s.system === 'kala' && s.storm && sh.invulnerable <= 0 && ds(s.storm) < ASTORM.radius) {
    const hr = hurt(ASTORM.damage, EVENT_STORM, `Badai Asteroid menghantam lambung! -${ASTORM.damage}.`, 'storm', 'Kapal hancur di Badai Asteroid.', null);
    if (hr) return hr;
+  }
+  // Storm gold (Kala only): 3 ores deep inside the ring pay +10 each — the
+  // ship must fly in and take the battering (or spend the shield) to get them.
+  if (s.system === 'kala' && s.storm) for (const o of s.storm.ores) {
+   if (o.taken) continue;
+   const ox = s.storm.x + cos(o.a) * o.r, oy = s.storm.y + sin(o.a) * o.r;
+   if (ds({ x: ox, y: oy }) < ORE_PICKUP.collect) {
+    o.taken = true; sh.ore += ASTORM.oreValue; events |= EVENT_PICKUP;
+    sparks(ox, oy, '#ffc857', 8);
+    log(`Emas Badai diambil! +${ASTORM.oreValue} bijih.`);
+   }
   }
   s.moteTimer -= dt;
   if (s.moteTimer <= 0 && s.pickups.length < 12) {

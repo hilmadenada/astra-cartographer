@@ -360,6 +360,7 @@ export function stageShot(name, world) {
       world.state.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: ship.x - 30, y: ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
       world.state.storm.x = ship.x - 360; // r81: Badai Asteroid fills the empty lower-left quadrant
       world.state.storm.y = ship.y + 120;
+      for (const o of world.state.storm.ores) o.taken = false; // r82: the survey frame shows all 3 storm ores, even if the autopilot flew through the ring
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }

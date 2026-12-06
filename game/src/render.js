@@ -398,6 +398,13 @@ export function createRenderer(canvas){
         FL('#6a707c');c.fill();SL('rgba(0,0,0,0.4)',2);c.stroke();
         });
       }
+      for(const o of st.ores){
+        if(o.taken)continue;
+        const ox=sp.x+CS(o.a)*o.r,oy=sp.y+SN(o.a)*o.r,pu=20+3*SN(tm*3);
+        GL(ox,oy,2,pu,[[0,'rgba(255, 200, 87, 0.8)'],[1,'rgba(255, 200, 87, 0)']],pu);
+        RT(ox,oy,PI/4,0,()=>{FR(GD,-6,-6,12,12);SL('#8a6a2f',1.5);c.strokeRect(-6,-6,12,12);});
+        TC('+10',ox,oy+24,f81,GD);
+      }
       TC('⚠ BADAI ASTEROID',sp.x,sp.y-st.radius-14,f71,RD);
     }
     if(SY==='kala'&&s.vortex){
