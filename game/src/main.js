@@ -5,11 +5,11 @@
 // ?seed=N fixes the star system. ?shot=start|play|survey|end (with &seed=N) stages that
 // scene instead of running the loop, paints it twice and sets window.__shotReady for a
 // screenshot.
-import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE } from './config.js';
+import { BEST_KEY, DIFF_KEY, GUIDE_KEY, SAVE_KEY, SPEEDRUN, STEP, TITLE_CONTINUE, TITLE_RUSH } from './config.js';
 import { dailyBest, dailyBrief, dailyClock, dailyComplete, dailyCountdown, dailyGoalText, dailyKey, dailyMarkDone, dailyProgress, dailySaveBest, dailyStreak, dailySummary } from './daily.js';
 import { createRandom } from './random.js';
 import { createWorld, EVENT_ANOMALY, EVENT_BOSS, EVENT_BOSS_DEFEAT, EVENT_BOSS_HIT, EVENT_BREAK, EVENT_BUY, EVENT_COMET, EVENT_DOCK, EVENT_DRONE, EVENT_DRONE_HIT, EVENT_FIRE, EVENT_FUEL_LOW, EVENT_HIT, EVENT_OVER, EVENT_PICKUP, EVENT_SALVAGE, EVENT_SCAN, EVENT_VORTEX, EVENT_WARP, EVENT_WIN } from './world.js';
-import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_CRAFT, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
+import { ACTION_CODEX, ACTION_CONFIRM, ACTION_CONTINUE, ACTION_CRAFT, ACTION_DAILY, ACTION_MUTE, ACTION_PAUSE, ACTION_RUSH, ACTION_SCAN, ACTION_SPEEDRUN, createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 import { stageShot } from './shots.js';
@@ -198,6 +198,7 @@ function runGame() {
   function startGame() {
     world.setDifficulty(difficulty);
     world.setSpeedrun(speedrun);
+    world.setRush(false);
     world.reset();
     clearSave();
     save = null;
@@ -255,6 +256,25 @@ function runGame() {
     announce(`Tantangan harian ${daily.label}: ${dailyGoalText(daily)}`);
   }
 
+  /** Start a SERBU PENJAGA run: straight into the boss duel in Kala — no
+   * charting, no guide, no checkpoint. Like a daily run it clears the saved
+   * main-run checkpoint. */
+  function startRush() {
+    daily = null;
+    world.setDifficulty(difficulty);
+    world.setSpeedrun(false);
+    world.setRush(true);
+    world.reset();
+    clearSave();
+    save = null;
+    saveTimer = 0;
+    accumulator = 0;
+    scanQueued = false;
+    guide = false;
+    screen = SCREEN_PLAY;
+    announce('Serbu Penjaga — kalahkan Penjaga Relik sebelum bahan bakar habis.');
+  }
+
   /** Bank a daily run's score as today's best, when it beats it. */
   function bankDailyBest() {
     if (!daily) return;
@@ -299,7 +319,9 @@ function runGame() {
       dailyStreakToday = dailyStreak(window.localStorage, daily.key);
     }
     audio.win();
-    announce(daily
+    announce(world.state.rush
+      ? `Penjaga Relik tumbang! Skor ${world.state.score}.`
+      : daily
       ? `Tantangan harian selesai! Skor ${world.state.score}. Terbaik hari ini ${dailyBestToday}. Streak ${dailyStreakToday} hari.`
       : `Star chart complete! Score ${world.state.score}. Best ${best}.`);
   }
@@ -343,6 +365,11 @@ function runGame() {
         startDaily();
         return;
       }
+      if (actions & ACTION_RUSH) {
+        audio.unlock();
+        startRush();
+        return;
+      }
       if (actions & ACTION_SPEEDRUN) {
         speedrun = !speedrun;
         saveSpeedrun(speedrun);
@@ -381,8 +408,11 @@ function runGame() {
     }
     if (screen === SCREEN_TITLE) {
       audio.unlock();
-      // The Continue button resumes the checkpoint; anywhere else starts fresh.
-      if (save
+      // The rush card launches a boss duel; Continue resumes the checkpoint; anywhere else starts fresh.
+      if (click.x >= TITLE_RUSH.x && click.x <= TITLE_RUSH.x + TITLE_RUSH.w
+        && click.y >= TITLE_RUSH.y && click.y <= TITLE_RUSH.y + TITLE_RUSH.h) {
+        startRush();
+      } else if (save
         && click.x >= TITLE_CONTINUE.x && click.x <= TITLE_CONTINUE.x + TITLE_CONTINUE.w
         && click.y >= TITLE_CONTINUE.y && click.y <= TITLE_CONTINUE.y + TITLE_CONTINUE.h) {
         continueGame();
@@ -493,7 +523,8 @@ function runGame() {
       accumulator = 0;
     }
     // Checkpoint autosave while playing: the run survives a closed tab.
-    if (screen === SCREEN_PLAY && !world.state.over && !world.state.won) {
+    // A rush run never writes one, so it can never overwrite the main run.
+    if (screen === SCREEN_PLAY && !world.state.rush && !world.state.over && !world.state.won) {
       saveTimer += dtMs / 1000;
       if (saveTimer >= 5) {
         saveTimer = 0;

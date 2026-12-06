@@ -12,6 +12,7 @@ export const ACTION_CODEX = 32;
 export const ACTION_SPEEDRUN = 64;
 export const ACTION_DAILY = 128;
 export const ACTION_CRAFT = 256;
+export const ACTION_RUSH = 512;
 
 const UP = new Set(['ArrowUp', 'KeyW']);
 const DOWN = new Set(['ArrowDown', 'KeyS']);
@@ -26,6 +27,7 @@ const CODEX = new Set(['KeyK']);
 const SPEEDRUN = new Set(['KeyR']);
 const DAILY = new Set(['KeyT']);
 const CRAFT = new Set(['KeyU']);
+const RUSH = new Set(['KeyB']);
 const FIRE = new Set(['Space']);
 const BUY = new Set(['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7']);
 
@@ -71,6 +73,8 @@ export function createInput(target) {
       if (!event.repeat) actions |= ACTION_DAILY;
     } else if (CRAFT.has(event.code)) {
       if (!event.repeat) actions |= ACTION_CRAFT;
+    } else if (RUSH.has(event.code)) {
+      if (!event.repeat) actions |= ACTION_RUSH;
     } else if (BUY.has(event.code)) {
       if (!event.repeat) buy = event.code.replace('Digit', '');
     } else return;

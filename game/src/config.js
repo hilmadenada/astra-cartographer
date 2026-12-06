@@ -204,6 +204,12 @@ export const DIFF_KEY = 'astra-cartographer.difficulty';
 /** The Continue button on the title screen, in logical (1280x480) coordinates. */
 export const TITLE_CONTINUE = { x: 440, y: 344, w: 400, h: 34 };
 
+/** SERBU PENJAGA (Boss Rush): a second launch choice on the title screen —
+ * press B or click the card to duel the Penjaga Relik at once, no charting.
+ * The card sits in the empty left column of the title frame. */
+export const RUSH = { key: 'B', label: 'SERBU PENJAGA' };
+export const TITLE_RUSH = { x: 64, y: 300, w: 352, h: 116 };
+
 /** The final boss: "Penjaga Relik" (the Relic Guardian), guarding Tara in Kala. */
 export const BOSS = {
   name: 'Penjaga Relik',

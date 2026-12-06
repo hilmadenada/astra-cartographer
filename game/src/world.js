@@ -21,11 +21,12 @@ export function createWorld(rn, opts = {}) {
  let fT = 0, fW = false, dk = false;
  let df = DIFFICULTY[opts.difficulty] ?? DIFFICULTY.normal;
  let sr = opts.speedrun === true;
+ let ru = false;
  const r = (a, b) => range(rn, a, b);
  function reset() {
   fT = 0; fW = false; dk = false;
   s.time = 0; s.over = false; s.won = false; s.cause = ''; s.score = 0; s.bonus = 0; s.flareWarned = false;
-  s.difficulty = df.id; s.anomalyInterval = df.anomalyInterval; s.speedrun = sr;
+  s.difficulty = df.id; s.anomalyInterval = df.anomalyInterval; s.speedrun = sr; s.rush = ru;
   s.seruniTime = null;
   s.system = 'seruni'; s.systemName = 'SERUNI'; s.sunColor = '#ffc857';
   s.sunTex = tf('gas', 0x5a11);
@@ -74,6 +75,30 @@ export function createWorld(rn, opts = {}) {
   lg('Misi dimulai — petakan sepuluh dunia Seruni dan Kala.');
   lg('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
   lg('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
+  if (ru) rushSetup();
+ }
+ // SERBU PENJAGA: skip the charting run — straight into the boss duel in
+ // Kala, posed exactly like the 2-play staging in shots.js: the ship tucks
+ // behind Tara on the ship-to-sun line, the boss already awake at phase 1
+ // with its 2 escorts, the Relic Shield on.
+ function rushSetup() {
+  s.system = 'kala'; s.systemName = 'KALA'; s.sunColor = '#ff8a5c';
+  sP();
+  const tara = s.planets[2], sh = s.ship;
+  const sunDist = hypot(tara.x - SUN.x, tara.y - SUN.y) || 1;
+  sh.x = tara.x + (tara.x - SUN.x) / sunDist * (tara.size + 45);
+  sh.y = tara.y + (tara.y - SUN.y) / sunDist * (tara.size + 45);
+  sh.vx = 0; sh.vy = 0;
+  s.boss = { x: tara.x + BOSS.orbit + 20, y: tara.y, angle: 0, hp: BOSS.hp, phase: 1, mode: 'orbit', timer: 1.5, telegraph: 0, aimX: 0, aimY: 0, vulnerable: false };
+  sh.angle = atan2(s.boss.y - sh.y, s.boss.x - sh.x);
+  mE();
+  sh.relicShield = true;
+  // Spawn protection: a belt rock (or an escort) can sit on the spawn point
+  // and eat the Relic Shield in the first frame, before the player can
+  // react — the duel must start fair. 1.5 s, exactly the boss's first
+  // telegraph, so the protection ends as the boss opens fire.
+  sh.invulnerable = 1.5;
+  s.camera.x = s.boss.x - 640; s.camera.y = s.boss.y - 180;
  }
  function mD(home) { const p = s.planets[home]; if (!p) return; const a = r(0, TAU); s.drones.push({ x: p.x + cos(a) * 150, y: p.y + sin(a) * 150, vx: 0, vy: 0, home, hp: DRONES.hp, cooldown: 0, aggro: false, warned: false, orbit: r(0, TAU) }); }
  function mE() { const b = s.boss; s.bossDrones = []; for (let k = 0; k < BOSS_DRONES.count; k++) { const angle = k * Math.PI + 0.6; s.bossDrones.push({ angle, hp: DRONES.hp, cooldown: 0, x: b.x + cos(angle) * BOSS_DRONES.orbit, y: b.y + sin(angle) * BOSS_DRONES.orbit }); } }
@@ -184,7 +209,7 @@ export function createWorld(rn, opts = {}) {
    if (!de && s.system === 'seruni') de = hD(s.drones, l, px, py, (d, j) => { sh.ore += DRONES.oreReward; s.droneTimer = DRONES.respawn; s.drones.splice(j, 1); events |= EVENT_DRONE; lg(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`); });
    if (!de && s.bossDrones.length) de = hD(s.bossDrones, l, px, py, (d, j) => { dO(d.x, d.y); s.bossDrones.splice(j, 1); events |= EVENT_DRONE; lg('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.'); });
    if (!de && s.system === 'kala' && s.mines.length) de = hD(s.mines, l, px, py, (m, j) => { dO(m.x, m.y, MINE.ore / 2); s.mines.splice(j, 1); s.minesHit |= 1 << m.i; events |= EVENT_MINE; cx('minefield'); lg('Ranjau dihancurkan! +2 bijih dari reruntuhannya.'); });
-   if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); s.bossDefeated = true; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); } } }
+   if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); s.bossDefeated = true; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); if (s.rush) { s.won = true; s.score = sc(); events |= EVENT_WIN; } } } }
    if (de) s.lasers.splice(i, 1);
   }
   if (sh.invulnerable <= 0) {
@@ -543,6 +568,10 @@ export function createWorld(rn, opts = {}) {
    sr = v === true;
    s.speedrun = sr;
   },
+  setRush(v) {
+   ru = v === true;
+   s.rush = ru;
+  },
   speedrunResult() {
    if (!s.speedrun) return null;
    return { time: floor(s.time), seruniTime: s.seruniTime === null ? null : floor(s.seruniTime), parSeruni: SPEEDRUN.parSeruni, parTotal: SPEEDRUN.parTotal, under: s.time <= SPEEDRUN.parTotal, delta: floor(s.time) - SPEEDRUN.parTotal };
@@ -555,7 +584,7 @@ export function createWorld(rn, opts = {}) {
     ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: sn.map((p) => p.discovered),
     kala: kl.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -563,6 +592,7 @@ export function createWorld(rn, opts = {}) {
    df = DIFFICULTY[save.difficulty] ?? DIFFICULTY.normal;
    s.difficulty = df.id;
    s.anomalyInterval = df.anomalyInterval;
+   ru = save.rush === true;
    reset();
    s.system = save.system === 'kala' ? 'kala' : 'seruni';
    s.systemName = s.system === 'kala' ? 'KALA' : 'SERUNI';
