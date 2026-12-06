@@ -472,7 +472,7 @@ export function createWorld(random, opts = {}) {
     ay = max(120, min(WORLD.height - 120, ay));
     if (hypot(ax - sh.x, ay - sh.y) > 350) break;
    }
-   s.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0, chain, chainArc, chainStep };
+   s.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0, chain, chainArc, chainStep, reward: def.kind==='debris'?(chain?def.ore:ANOMALY.rewardDebrisOre):0 };
    s.anomalyScanning = false;
    log(`◈ Anomali terdeteksi: ${def.name} — ${def.hint}.`);
   }

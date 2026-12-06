@@ -397,15 +397,19 @@ export function createRenderer(canvas){
       const an=s.anomaly;
       const ap=P(an.x,an.y);
       const pulse=1+.15*Math.sin(s.time*3);
-      SL('rgba(192, 132, 252, 0.85)',2);
+      const db=an.kind==='debris';
+      const ac=db?'255, 200, 87':'192, 132, 252';
+      const ac2=db?'255, 220, 130':'216, 180, 254';
+      SL('rgba('+ac+', 0.85)',db?3:2);
       c.setLineDash([8,6]);
       K(ap.x,ap.y,30*pulse);
       c.setLineDash([]);
-      c.strokeStyle='rgba(192, 132, 252, 0.35)';
+      c.strokeStyle='rgba('+ac+', 0.35)';
       K(ap.x,ap.y,44*pulse);
-      GL(ap.x,ap.y,2,30,[[0,'rgba(216, 180, 254, 0.7)'],[1,'rgba(192, 132, 252, 0)']],30);
-      TC(an.kind==='signal'?'?':an.kind==='debris'?'◆':'≋',ap.x,ap.y+6,F(700,16),'#e9d5ff');
-      TC('◈ '+an.name.toUpperCase(),ap.x,ap.y-40,f71,'#d8b4fe');
+      GL(ap.x,ap.y,2,30,[[0,'rgba('+ac2+', 0.7)'],[1,'rgba('+ac+', 0)']],30);
+      TC(an.kind==='signal'?'?':an.kind==='debris'?'◆':'≋',ap.x,ap.y+6,F(700,16),db?GD:'#e9d5ff');
+      TC('◈ '+an.name.toUpperCase(),ap.x,ap.y-40,f71,db?GD:'#d8b4fe');
+      if(db&&an.reward)TC('+'+an.reward+' BIJIH',ap.x,ap.y+62,f81,GD);
       if(an.kind==='signal'&&an.progress>0){
         SL(AC,4);
         A(ap.x,ap.y,36,-TAU/4,-TAU/4+TAU*an.progress);

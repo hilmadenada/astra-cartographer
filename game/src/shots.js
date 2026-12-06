@@ -1,6 +1,6 @@
 // Staged ?shot=start|play|survey|end scenes: the autopilot plays the real rules forward
 // from a fresh world, so the frame is what a real game looks like, same seed, same frame.
-import { BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, SUN, UPGRADES } from './config.js';
+import { ANOMALY, BOSS, BOSS_DRONES, DRONES, FLARE, SHIP, STEP, SUN, UPGRADES } from './config.js';
 import { EVENT_OVER, EVENT_WIN } from './world.js';
 import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
@@ -342,6 +342,10 @@ export function stageShot(name, world) {
       world.state.oldStation.progress = 1;
       world.state.oldStation.salvaged = true;
       ship.angle = Math.atan2(80, 60); // face the station while salvaging
+      // r71: stage the Puing Kuno debris ring in the survey frame — the
+      // ship is about to fly through it; the gold ring + reward tag make
+      // the mechanic visible instead of a panel line 500+ away.
+      world.state.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: ship.x - 170, y: ship.y - 90, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
     }
     return { screen: SCREEN_PLAY, best: world.state.score };
   }
