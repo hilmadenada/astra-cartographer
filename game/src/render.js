@@ -764,6 +764,27 @@ export function createRenderer(canvas){
       }
     }
   }
+  // Minefield: red mines in Kala — one laser hit pops one (+2 ore).
+  if(sys==='kala'&&s.mines&&s.mines.length){
+    let cx=0,cy=0;
+    for(const M0 of s.mines){cx+=M0.x;cy+=M0.y;}
+    cx/=s.mines.length;cy/=s.mines.length;
+    const CP=proj(cx,cy);
+    TC('⚠ MEDAN RANJAU',CP.x,CP.y-44,f71,RD);
+    TC('TEMBAK +2 BIJIH',CP.x,CP.y+52,F('',10),GD);
+    for(const M0 of s.mines){
+      const MP=proj(M0.x,M0.y);
+      if(MP.x>-60&&MP.x<VW+60&&MP.y>-60&&MP.y<VH+60){
+        const BL=.5+.5*SN(tm*2.6);
+        DK(RD,2,[6,4],MP.x,MP.y,12);
+        FD('#3a0d0d',MP.x,MP.y,9);
+        SL('#ff6b6b',2);
+        for(let k=0;k<8;k++){const a=k/8*TAU;LN(MP.x+CS(a)*9,MP.y+SN(a)*9,MP.x+CS(a)*14,MP.y+SN(a)*14);}
+        GL(MP.x,MP.y,1,10,[[0,'rgba(255,107,107,'+(.3+.6*BL).toFixed(2)+')'],[1,'rgba(255,107,107,0)']],10);
+        FD('#ff8a8a',MP.x,MP.y,3);
+      }
+    }
+  }
   function DR(DP,D0,label,sc){
     RT(DP.x,DP.y,AT(SH.y-D0.y,SH.x-D0.x),sc||1,()=>{
     FL(RD);

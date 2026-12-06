@@ -258,6 +258,12 @@ export const CARGO = { x: SUN.x + 650, y: SUN.y + 515, size: 52, ore: 40, hullCo
  * but the scrape is light — the best ore per hull, the worst ore per second. */
 export const RELAY = { x: SUN.x - 650, y: SUN.y + 515, size: 48, ore: 30, hullCost: 1, lootTime: 4, lootRange: 110 };
 
+/** Medan Ranjau (Kala): five red mines drifting in the far south-east,
+ * off the autopilot's routes to Nara, Vayu and Tara. One laser hit pops
+ * a mine: two +1 ore pickups spill out (+2 total). Flying into one costs
+ * 12 hull, like an asteroid hit — the mine stays armed. */
+export const MINE = { x: SUN.x + 1250, y: SUN.y + 600, radius: 14, ore: 2, offsets: [[0, 0], [-95, -55], [95, -60], [-75, 75], [85, 65]] };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {
@@ -283,6 +289,7 @@ export const CODEX = [
   { id: 'comet2', title: 'Komet Perak', text: 'Kembaran Komet Emas di diagonal berlawanan, dua puluh lima detik di belakangnya. Ada yang bilang keduanya satu komet yang sama, dilihat dari dua waktu berbeda.' },
   { id: 'guardian', title: 'Penjaga Relik', text: 'Penjaga terakhir dari peradaban cincin. Ia tidak menyerang karena benci, melainkan karena tugas: hanya kartografer yang layak yang boleh membaca cincin Kala.' },
   { id: 'station', title: 'Stasiun Tua', text: 'Stasiun Tua melayang di sabuk luar Kala, ditinggalkan awaknya entah kapan. Lambungnya berkarat dan satu panel suryanya patah — tapi gudangnya masih menyimpan bijih dan data. Bongkar dengan hati-hati.' },
+  { id: 'minefield', title: 'Medan Ranjau', text: 'Ranjau-ranjau tua dari perang yang dilupakan, mengambang di sudut tenggara Kala. Laser bisa meledakkannya dari jauh — tiap ranjau meninggalkan dua bijih. Terbanglah pelan, atau jangan terbang ke sana sama sekali.' },
 ];
 
 /** Speedrun challenge: a run timer with par times, shown on the win screen. */

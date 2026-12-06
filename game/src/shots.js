@@ -236,6 +236,9 @@ export function stageShot(name, world) {
       state.relay.x = state.camera.x + 880;
       state.relay.y = state.camera.y + 130;
       state.relay.staged = !0;
+      // Minefield in the boss frame too, mid-left (clear of the boss,
+      // the vortex, the ship, the three wrecks, and both comets).
+      state.mines = [[300, 350], [360, 380], [400, 335]].map(([x, y], i) => ({ x: state.camera.x + x, y: state.camera.y + y, hp: 1, i }));
       // Golden comet crossing mid-frame with a trail of ore fragments
       // behind it (clear of the boss, vortex, ship, and the three wrecks).
       state.pickups = state.pickups.filter((p) => p.kind !== 'frag');

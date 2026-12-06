@@ -1,9 +1,9 @@
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432, EVENT_MINE = 67108864;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function tf(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -41,6 +41,8 @@ export function createWorld(rn, opts = {}) {
   s.ghost = { ...GHOST, looted: false, progress: 0, hinted: false };
   s.cargo = { ...CARGO, looted: false, progress: 0, hinted: false };
   s.relay = { ...RELAY, looted: false, progress: 0, hinted: false };
+  s.mines = MINE.offsets.map((o, i) => ({ x: MINE.x + o[0], y: MINE.y + o[1], hp: 1, i }));
+  s.minesHit = 0;
   s.codex = {};
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: df.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: df.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
   s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.comet2 = null; s.cometTimer2 = 0; s.comet2Plan = null; s.moteTimer = 5;
@@ -101,7 +103,7 @@ export function createWorld(rn, opts = {}) {
   const ab = () => { if (!sh.relicShield) return false; sh.relicShield = false; sh.invulnerable = 0.8; shk(0.4); bu(sh.x, sh.y, '#ffc857', 18, 200); events |= EVENT_SHIELD; lg('Perisai Relik menahan serangan!'); return true; };
   const ht = (dm, ev, msg, c, om, cd, bn = 12, bs = 180, sk = 0.4, iv = 0.8) => { if (cd) cd.cooldown = DRONES.cooldown; if (ab()) return 0; sh.hull -= dm; sh.invulnerable = iv; shk(sk); hb(bn, bs); events |= ev; lg(msg); if (sh.hull <= 0) { hb(40, 300); return over(c, om); } return 0; };
   const pt = (x, y, vx, vy, li, col, sz) => { s.particles.push({ x, y, vx, vy, life: li, max: li, color: col, size: sz }); };
-  const dO = (x, y) => { for (let k = 0; k < 2; k++) s.pickups.push({ x: x + r(-14, 14), y: y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: ASTEROID.oreValue, kind: 'ore' }); };
+  const dO = (x, y, v = ASTEROID.oreValue) => { for (let k = 0; k < 2; k++) s.pickups.push({ x: x + r(-14, 14), y: y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: v, kind: 'ore' }); };
   for (const p of s.planets) { p.angle += p.speed * dt; const pos = pp(p); p.x = pos.x; p.y = pos.y; }
   mS(dt);
   for (const a of s.asteroids) { a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt; if (a.x < 60 || a.x > WORLD.width - 60) a.vx *= -1; if (a.y < 60 || a.y > WORLD.height - 60) a.vy *= -1; }
@@ -181,6 +183,7 @@ export function createWorld(rn, opts = {}) {
    if (!de) { for (let j = s.asteroids.length - 1; j >= 0; j--) { const a = s.asteroids[j]; if (sH(px, py, l.x, l.y, a.x, a.y, a.radius + 4)) { de = true; bu(a.x, a.y, '#c9a37e', 14, 160); sk(l.x, l.y, '#aefcff'); if (a.hasOre) dO(a.x, a.y); else if (rn() < 0.3) s.pickups.push({ x: a.x, y: a.y, vx: 0, vy: 0, value: 20, kind: 'fuel' }); s.asteroids.splice(j, 1); shk(0.22); events |= EVENT_BREAK; break; } } }
    if (!de && s.system === 'seruni') de = hD(s.drones, l, px, py, (d, j) => { sh.ore += DRONES.oreReward; s.droneTimer = DRONES.respawn; s.drones.splice(j, 1); events |= EVENT_DRONE; lg(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`); });
    if (!de && s.bossDrones.length) de = hD(s.bossDrones, l, px, py, (d, j) => { dO(d.x, d.y); s.bossDrones.splice(j, 1); events |= EVENT_DRONE; lg('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.'); });
+   if (!de && s.system === 'kala' && s.mines.length) de = hD(s.mines, l, px, py, (m, j) => { dO(m.x, m.y, MINE.ore / 2); s.mines.splice(j, 1); s.minesHit |= 1 << m.i; events |= EVENT_MINE; cx('minefield'); lg('Ranjau dihancurkan! +2 bijih dari reruntuhannya.'); });
    if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); s.bossDefeated = true; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); } } }
    if (de) s.lasers.splice(i, 1);
   }
@@ -201,6 +204,8 @@ export function createWorld(rn, opts = {}) {
      lg('Nyaris tabrakan! +5 skor.');
     }
    }
+   // Minefield: a mine costs 12 hull like an asteroid hit — and stays armed.
+   if (s.system === 'kala') for (const m of s.mines) if (ds(m) < MINE.radius + SHIP.radius - 2) { const hr = ht(HULL_HIT, EVENT_MINE, 'Ranjau meledak! Lambung rusak.', 'mine', 'Kapal hancur di Medan Ranjau.', null); if (hr) return hr; break; }
   }
   // Badai Asteroid.
   if (s.system === 'kala' && s.storm && sh.invulnerable <= 0 && ds(s.storm) < ASTORM.radius) {
@@ -550,7 +555,7 @@ export function createWorld(rn, opts = {}) {
     ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: sn.map((p) => p.discovered),
     kala: kl.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -591,6 +596,7 @@ export function createWorld(rn, opts = {}) {
    if (save.ghostLooted) s.ghost.looted = true;
    if (save.cargoLooted) s.cargo.looted = true;
    if (save.relayLooted) s.relay.looted = true;
+   if (save.minesHit) { s.minesHit = save.minesHit; s.mines = s.mines.filter((m) => !(save.minesHit & (1 << m.i))); }
    s.camera.x = s.ship.x - 490;
    s.camera.y = s.ship.y - 240;
    lg(`Perjalanan dilanjutkan — ${this.discovered()}/${TOTAL_PLANETS} dunia sudah terpetakan.`);
