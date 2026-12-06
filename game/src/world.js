@@ -1,4 +1,3 @@
-// Seruni + Kala.
 import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
@@ -9,24 +8,12 @@ const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function tf(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
  const dt = (n, a, b) => { const o = []; for (let i = 0; i < n; i++) { const r = R(a, b), g = R(0, TAU), d = R(0, max(0, 0.92 - r)); o.push([cos(g) * d, sin(g) * d, r]); } return o; };
- if (kind === 'lava') {
-  const c = [];
-  for (let k = 0; k < 3; k++) { let x = R(-0.7, 0.1), y = R(-0.6, 0.3); const l = []; for (let j = 0; j < 5; j++) { l.push([x, y]); x = max(-0.75, min(0.75, x + R(0.18, 0.42))); y = max(-0.75, min(0.75, y + R(-0.28, 0.28))); } c.push(l); }
-  return { cracks: c, dark: dt(2, 0.2, 0.35) };
- }
- if (kind === 'gas' || kind === 'dust') {
-  const b = []; for (let i = 0; i < (kind === 'gas' ? 5 : 4); i++) b.push([R(-0.8, 0.8), R(0.1, 0.24), R(0.14, 0.34), rnd() < 0.5 ? 0 : 1]);
-  if (kind === 'gas') return { bands: b, storm: [R(-0.4, 0.4), R(-0.3, 0.4), R(0.30, 0.44), R(0.17, 0.3)] };
-  return { bands: b, dark: dt(2, 0.18, 0.3) };
- }
+ if (kind === 'lava') { const c = []; for (let k = 0; k < 3; k++) { let x = R(-0.7, 0.1), y = R(-0.6, 0.3); const l = []; for (let j = 0; j < 5; j++) { l.push([x, y]); x = max(-0.75, min(0.75, x + R(0.18, 0.42))); y = max(-0.75, min(0.75, y + R(-0.28, 0.28))); } c.push(l); } return { cracks: c, dark: dt(2, 0.2, 0.35) }; }
+ if (kind === 'gas' || kind === 'dust') { const b = []; for (let i = 0; i < (kind === 'gas' ? 5 : 4); i++) b.push([R(-0.8, 0.8), R(0.1, 0.24), R(0.14, 0.34), rnd() < 0.5 ? 0 : 1]); if (kind === 'gas') return { bands: b, storm: [R(-0.4, 0.4), R(-0.3, 0.4), R(0.30, 0.44), R(0.17, 0.3)] }; return { bands: b, dark: dt(2, 0.18, 0.3) }; }
  if (kind === 'ocean') return { vortex: [R(-0.25, 0.25), R(-0.25, 0.25), R(0, TAU)], dots: dt(6, 0.04, 0.09) };
  if (kind === 'ice') return { craters: dt(7, 0.07, 0.22) };
  if (kind === 'relic') return { craters: dt(4, 0.08, 0.2), rings: [R(0.3, 0.4), R(0.6, 0.7), R(0.85, 0.95)] };
- if (kind === 'spore') {
-  const a = [];
-  for (let c = 0; c < 3; c++) { const x = R(-0.55, 0.55), y = R(-0.55, 0.55); for (let k = 0, n = 4 + floor(rnd() * 2); k < n; k++) a.push([x + R(-0.14, 0.14), y + R(-0.14, 0.14), R(0.05, 0.11)]); }
-  return { dots: a };
- }
+ if (kind === 'spore') { const a = []; for (let c = 0; c < 3; c++) { const x = R(-0.55, 0.55), y = R(-0.55, 0.55); for (let k = 0, n = 4 + floor(rnd() * 2); k < n; k++) a.push([x + R(-0.14, 0.14), y + R(-0.14, 0.14), R(0.05, 0.11)]); } return { dots: a }; }
  return { dark: dt(2, 0.2, 0.3) };
 }
 export function createWorld(rn, opts = {}) {
@@ -67,17 +54,8 @@ export function createWorld(rn, opts = {}) {
   s.station = { ...STATION, x: 0, y: 0 };
   mS(0);
   s.asteroids = [];
-  for (let i = 0; i < ASTEROID.count; i++) {
-   const a = r(0, TAU), rr = r(780, 1280);
-   const rock = { x: SUN.x + cos(a) * rr, y: SUN.y + sin(a) * rr, vx: -sin(a) * ASTEROID.speed * r(0.5, 1), vy: cos(a) * ASTEROID.speed * r(0.5, 1), radius: r(ASTEROID.minRadius, ASTEROID.maxRadius), spin: r(-0.6, 0.6), rot: r(0, TAU), hasOre: rn() < ASTEROID.oreChance, verts: [] };
-   const n = 7 + floor(rn() * 4);
-   for (let v = 0; v < n; v++) rock.verts.push(r(0.72, 1.18));
-   s.asteroids.push(rock);
-  }
-  for (let i = 0; i < 8; i++) {
-   const a = r(0, TAU), rr = r(380, 700);
-   s.asteroids.push({ x: SUN.x + cos(a) * rr, y: SUN.y + sin(a) * rr, vx: -sin(a) * 14, vy: cos(a) * 14, radius: r(10, 20), spin: r(-0.6, 0.6), rot: r(0, TAU), hasOre: rn() < 0.7, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] });
-  }
+  for (let i = 0; i < ASTEROID.count; i++) { const a = r(0, TAU), rr = r(780, 1280); const rock = { x: SUN.x + cos(a) * rr, y: SUN.y + sin(a) * rr, vx: -sin(a) * ASTEROID.speed * r(0.5, 1), vy: cos(a) * ASTEROID.speed * r(0.5, 1), radius: r(ASTEROID.minRadius, ASTEROID.maxRadius), spin: r(-0.6, 0.6), rot: r(0, TAU), hasOre: rn() < ASTEROID.oreChance, verts: [] }; const n = 7 + floor(rn() * 4); for (let v = 0; v < n; v++) rock.verts.push(r(0.72, 1.18)); s.asteroids.push(rock); }
+  for (let i = 0; i < 8; i++) { const a = r(0, TAU), rr = r(380, 700); s.asteroids.push({ x: SUN.x + cos(a) * rr, y: SUN.y + sin(a) * rr, vx: -sin(a) * 14, vy: cos(a) * 14, radius: r(10, 20), spin: r(-0.6, 0.6), rot: r(0, TAU), hasOre: rn() < 0.7, verts: [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1] }); }
   s.pickups = []; s.lasers = []; s.particles = []; s.log = [];
   s.waypoint = null; s.targetPlanet = -1; s.scanning = -1;
   s.camera = { x: s.ship.x - 490, y: s.ship.y - 240 };
@@ -95,55 +73,22 @@ export function createWorld(rn, opts = {}) {
   lg('Terbang dengan WASD / panah. Klik planet untuk menargetkannya.');
   lg('Gerbang Warp di timur laut mengarah ke Sistem Kala — tiga dunia baru.');
  }
- function mD(home) {
-  const p = s.planets[home];
-  if (!p) return;
-  const a = r(0, TAU);
-  s.drones.push({ x: p.x + cos(a) * 150, y: p.y + sin(a) * 150, vx: 0, vy: 0, home, hp: DRONES.hp, cooldown: 0, aggro: false, warned: false, orbit: r(0, TAU) });
- }
- function mE() {
-  const b = s.boss;
-  s.bossDrones = [];
-  for (let k = 0; k < BOSS_DRONES.count; k++) {
-   const angle = k * Math.PI + 0.6;
-   s.bossDrones.push({ angle, hp: DRONES.hp, cooldown: 0, x: b.x + cos(angle) * BOSS_DRONES.orbit, y: b.y + sin(angle) * BOSS_DRONES.orbit });
-  }
- }
- function lg(t) {
-  s.log.push({ t: s.time, text: t });
-  if (s.log.length > 40) s.log.shift();
- }
- function cx(id) {
-  if (s.codex[id]) return;
-  const entry = CODEX.find((e) => e.id === id);
-  if (!entry) return;
-  s.codex[id] = true;
-  lg(`📖 Codex baru: ${entry.title}.`);
- }
+ function mD(home) { const p = s.planets[home]; if (!p) return; const a = r(0, TAU); s.drones.push({ x: p.x + cos(a) * 150, y: p.y + sin(a) * 150, vx: 0, vy: 0, home, hp: DRONES.hp, cooldown: 0, aggro: false, warned: false, orbit: r(0, TAU) }); }
+ function mE() { const b = s.boss; s.bossDrones = []; for (let k = 0; k < BOSS_DRONES.count; k++) { const angle = k * Math.PI + 0.6; s.bossDrones.push({ angle, hp: DRONES.hp, cooldown: 0, x: b.x + cos(angle) * BOSS_DRONES.orbit, y: b.y + sin(angle) * BOSS_DRONES.orbit }); } }
+ function lg(t) { s.log.push({ t: s.time, text: t }); if (s.log.length > 40) s.log.shift(); }
+ function cx(id) { if (s.codex[id]) return; const entry = CODEX.find((e) => e.id === id); if (!entry) return; s.codex[id] = true; lg(`📖 Codex baru: ${entry.title}.`); }
  function sk(x, y, color, n = 8) {
   for (let i = 0; i < n; i++) { const a = r(0, TAU), sp = r(180, 320); s.particles.push({ x, y, vx: cos(a) * sp, vy: sin(a) * sp, life: 0.22, max: 0.22, color, size: 2 }); }
  }
- function mS(dt) {
-  s.station.angle += STATION.speed * dt;
-  s.station.x = SUN.x + cos(s.station.angle) * STATION.orbit;
-  s.station.y = SUN.y + sin(s.station.angle) * STATION.orbit;
- }
- function pp(p) {
-  return { x: SUN.x + cos(p.angle) * p.orbit, y: SUN.y + sin(p.angle) * p.orbit };
- }
+ function mS(dt) { s.station.angle += STATION.speed * dt; s.station.x = SUN.x + cos(s.station.angle) * STATION.orbit; s.station.y = SUN.y + sin(s.station.angle) * STATION.orbit; }
+ function pp(p) { return { x: SUN.x + cos(p.angle) * p.orbit, y: SUN.y + sin(p.angle) * p.orbit }; }
  function sP() { const w = s.planets; s.planets = s.planetsOther; s.planetsOther = w; }
  function bu(x, y, color, n, speed) {
   for (let i = 0; i < n; i++) { const a = r(0, TAU), sp = r(speed * 0.3, speed); s.particles.push({ x, y, vx: cos(a) * sp, vy: sin(a) * sp, life: r(0.3, 0.8), max: 0.8, color, size: r(1.5, 3.5) }); }
  }
- function sc() {
-  return s.ship.data * SCORE.perData + s.ship.ore * SCORE.perOre + floor(s.ship.fuel) * SCORE.fuelBonus + max(0, SCORE.timePar - floor(s.time)) + (s.bossDefeated ? BOSS.award : 0) + s.bonus;
- }
- // Flare shelter: a planet on the ship-to-sun line blocks the flare.
- function sl() {
-  const sh = s.ship, dx = SUN.x - sh.x, dy = SUN.y - sh.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-  for (const p of s.planets) { const px = p.x - sh.x, py = p.y - sh.y, t = px * ux + py * uy; if (t < 0 || t > d) continue; if (hypot(px - ux * t, py - uy * t) < p.size) return true; }
-  return false;
- }
+ function sc() { return s.ship.data * SCORE.perData + s.ship.ore * SCORE.perOre + floor(s.ship.fuel) * SCORE.fuelBonus + max(0, SCORE.timePar - floor(s.time)) + (s.bossDefeated ? BOSS.award : 0) + s.bonus; }
+ // Flare shelter.
+ function sl() { const sh = s.ship, dx = SUN.x - sh.x, dy = SUN.y - sh.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; for (const p of s.planets) { const px = p.x - sh.x, py = p.y - sh.y, t = px * ux + py * uy; if (t < 0 || t > d) continue; if (hypot(px - ux * t, py - uy * t) < p.size) return true; } return false; }
  function step(dt, ct, at) {
   let events = 0;
   s.time += dt;
@@ -152,26 +97,16 @@ export function createWorld(rn, opts = {}) {
   const ds = (o) => hypot(sh.x - o.x, sh.y - o.y);
   const shk = (v) => { s.shake = max(s.shake, v); };
   const hb = (n, sp) => bu(sh.x, sh.y, '#ff6b6b', n, sp);
-  // Relic Shield: absorbs one hit, shield breaks.
+  // Relic Shield.
   const ab = () => { if (!sh.relicShield) return false; sh.relicShield = false; sh.invulnerable = 0.8; shk(0.4); bu(sh.x, sh.y, '#ffc857', 18, 200); events |= EVENT_SHIELD; lg('Perisai Relik menahan serangan!'); return true; };
-  const ht = (dm, ev, msg, c, om, cd) => { if (cd) cd.cooldown = DRONES.cooldown; if (ab()) return 0; sh.hull -= dm; sh.invulnerable = 0.8; shk(0.4); hb(12, 180); events |= ev; lg(msg); if (sh.hull <= 0) { hb(40, 300); return over(c, om); } return 0; };
+  const ht = (dm, ev, msg, c, om, cd, bn = 12, bs = 180, sk = 0.4, iv = 0.8) => { if (cd) cd.cooldown = DRONES.cooldown; if (ab()) return 0; sh.hull -= dm; sh.invulnerable = iv; shk(sk); hb(bn, bs); events |= ev; lg(msg); if (sh.hull <= 0) { hb(40, 300); return over(c, om); } return 0; };
+  const pt = (x, y, vx, vy, li, col, sz) => { s.particles.push({ x, y, vx, vy, life: li, max: li, color: col, size: sz }); };
+  const dO = (x, y) => { for (let k = 0; k < 2; k++) s.pickups.push({ x: x + r(-14, 14), y: y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: ASTEROID.oreValue, kind: 'ore' }); };
   for (const p of s.planets) { p.angle += p.speed * dt; const pos = pp(p); p.x = pos.x; p.y = pos.y; }
   mS(dt);
-  for (const a of s.asteroids) {
-   a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt;
-   if (a.x < 60 || a.x > WORLD.width - 60) a.vx *= -1;
-   if (a.y < 60 || a.y > WORLD.height - 60) a.vy *= -1;
-  }
-  if (at) {
-   sh.vx *= 0.98; sh.vy *= 0.98;
-   uC(dt, true);
-   return 0;
-  }
-  if (s.over || s.won) {
-   uF(dt);
-   uC(dt, false);
-   return 0;
-  }
+  for (const a of s.asteroids) { a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt; if (a.x < 60 || a.x > WORLD.width - 60) a.vx *= -1; if (a.y < 60 || a.y > WORLD.height - 60) a.vy *= -1; }
+  if (at) { sh.vx *= 0.98; sh.vy *= 0.98; uC(dt, true); return 0; }
+  if (s.over || s.won) { uF(dt); uC(dt, false); return 0; }
   let tx = ct.thrust.x, ty = ct.thrust.y;
   if (tx === 0 && ty === 0 && s.waypoint) {
    const dx = s.waypoint.x - sh.x, dy = s.waypoint.y - sh.y, d = hypot(dx, dy);
@@ -194,7 +129,7 @@ export function createWorld(rn, opts = {}) {
    if (hypot(sh.vx, sh.vy) > 12) sh.angle = atan2(sh.vy, sh.vx);
    s.trail.push({ x: sh.x - cos(sh.angle) * 16, y: sh.y - sin(sh.angle) * 16, life: 0.65, max: 0.65 });
    if (s.trail.length > 40) s.trail.shift();
-   if (rn() < 0.6) s.particles.push({ x: sh.x - cos(sh.angle) * 16, y: sh.y - sin(sh.angle) * 16, vx: -cos(sh.angle) * 60 + r(-20, 20), vy: -sin(sh.angle) * 60 + r(-20, 20), life: 0.35, max: 0.35, color: '#ffb347', size: 2.5 });
+   if (rn() < 0.6) pt(sh.x - cos(sh.angle) * 16, sh.y - sin(sh.angle) * 16, -cos(sh.angle) * 60 + r(-20, 20), -sin(sh.angle) * 60 + r(-20, 20), 0.35, '#ffb347', 2.5);
   }
   const drag = exp(-SHIP.drag * dt);
   sh.vx *= drag; sh.vy *= drag;
@@ -220,7 +155,7 @@ export function createWorld(rn, opts = {}) {
    if (rn() < 0.1) bu(sh.x, sh.y, '#ff9f43', 2, 60);
    if (sh.hull <= 0) return over('sun', 'Kapal terbakar oleh korona Seruni.');
   }
-  // Suar Surya: 3 s warning, then 8 s burning light.
+  // Suar Surya.
   const fp = flarePhase(s.time);
   if (fp === 1 && !s.flareWarned) { s.flareWarned = true; lg('Peringatan: Suar Surya — berlindung di balik planet!'); }
   if (fp !== 1) s.flareWarned = false;
@@ -237,91 +172,16 @@ export function createWorld(rn, opts = {}) {
    s.lasers.push({ x: sh.x + dx / d * 20, y: sh.y + dy / d * 20, vx: dx / d * LASER_SPEED, vy: dy / d * LASER_SPEED, life: lR / LASER_SPEED });
    events |= EVENT_FIRE;
   }
+  // Laser vs a drone list.
+  const hD = (list, l, px, py, kill) => { for (let j = list.length - 1; j >= 0; j--) { const d = list[j]; if (!sH(px, py, l.x, l.y, d.x, d.y, 20)) continue; d.hp -= 1; bu(d.x, d.y, '#ff6b6b', 10, 140); sk(l.x, l.y, '#aefcff'); if (d.hp <= 0) { bu(d.x, d.y, '#ff6b6b', 26, 240); shk(0.3); kill(d, j); } return true; } return false; };
   for (let i = s.lasers.length - 1; i >= 0; i--) {
    const l = s.lasers[i], px = l.x, py = l.y;
    l.x += l.vx * dt; l.y += l.vy * dt; l.life -= dt;
    let de = l.life <= 0;
-   if (!de) {
-    for (let j = s.asteroids.length - 1; j >= 0; j--) {
-     const a = s.asteroids[j];
-     if (sH(px, py, l.x, l.y, a.x, a.y, a.radius + 4)) {
-      de = true;
-      bu(a.x, a.y, '#c9a37e', 14, 160);
-      sk(l.x, l.y, '#aefcff');
-      if (a.hasOre) {
-       for (let k = 0; k < 2; k++) s.pickups.push({ x: a.x + r(-14, 14), y: a.y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: ASTEROID.oreValue, kind: 'ore' });
-      } else if (rn() < 0.3) {
-       s.pickups.push({ x: a.x, y: a.y, vx: 0, vy: 0, value: 20, kind: 'fuel' });
-      }
-      s.asteroids.splice(j, 1);
-      shk(0.22);
-      events |= EVENT_BREAK;
-      break;
-     }
-    }
-   }
-   if (!de && s.system === 'seruni') {
-    for (let j = s.drones.length - 1; j >= 0; j--) {
-     const d = s.drones[j];
-     if (sH(px, py, l.x, l.y, d.x, d.y, 20)) {
-      de = true;
-      d.hp -= 1;
-      bu(d.x, d.y, '#ff6b6b', 10, 140);
-      sk(l.x, l.y, '#aefcff');
-      if (d.hp <= 0) {
-       bu(d.x, d.y, '#ff6b6b', 26, 240);
-       shk(0.3);
-       sh.ore += DRONES.oreReward;
-       s.droneTimer = DRONES.respawn;
-       s.drones.splice(j, 1);
-       events |= EVENT_DRONE;
-       lg(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`);
-      }
-      break;
-     }
-    }
-   }
-   if (!de && s.bossDrones.length) {
-    for (let j = s.bossDrones.length - 1; j >= 0; j--) {
-     const d = s.bossDrones[j];
-     if (sH(px, py, l.x, l.y, d.x, d.y, 20)) {
-      de = true;
-      d.hp -= 1;
-      bu(d.x, d.y, '#ff6b6b', 10, 140);
-      sk(l.x, l.y, '#aefcff');
-      if (d.hp <= 0) {
-       bu(d.x, d.y, '#ff6b6b', 26, 240);
-       shk(0.3);
-       for (let k = 0; k < 2; k++) s.pickups.push({ x: d.x + r(-14, 14), y: d.y + r(-14, 14), vx: r(-40, 40), vy: r(-40, 40), value: ASTEROID.oreValue, kind: 'ore' });
-       s.bossDrones.splice(j, 1);
-       events |= EVENT_DRONE;
-       lg('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.');
-      }
-      break;
-     }
-    }
-   }
-   if (!de && s.boss) {
-    const b = s.boss;
-    if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) {
-     de = true;
-     const dmg = b.vulnerable ? BOSS.vulnerableMult : 1;
-     b.hp -= dmg;
-     sk(l.x, l.y, '#ffd166', 10);
-     bu(b.x, b.y, '#ffd166', 8, 120);
-     if (b.hp <= 0) {
-      bu(b.x, b.y, '#ffd166', 40, 320);
-      bu(b.x, b.y, '#c084fc', 26, 240);
-      shk(0.5);
-      s.bossDefeated = true;
-      s.boss = null;
-      s.bossShots = [];
-      s.bossDrones = [];
-      events |= EVENT_BOSS_DEFEAT;
-      lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`);
-     }
-    }
-   }
+   if (!de) { for (let j = s.asteroids.length - 1; j >= 0; j--) { const a = s.asteroids[j]; if (sH(px, py, l.x, l.y, a.x, a.y, a.radius + 4)) { de = true; bu(a.x, a.y, '#c9a37e', 14, 160); sk(l.x, l.y, '#aefcff'); if (a.hasOre) dO(a.x, a.y); else if (rn() < 0.3) s.pickups.push({ x: a.x, y: a.y, vx: 0, vy: 0, value: 20, kind: 'fuel' }); s.asteroids.splice(j, 1); shk(0.22); events |= EVENT_BREAK; break; } } }
+   if (!de && s.system === 'seruni') de = hD(s.drones, l, px, py, (d, j) => { sh.ore += DRONES.oreReward; s.droneTimer = DRONES.respawn; s.drones.splice(j, 1); events |= EVENT_DRONE; lg(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`); });
+   if (!de && s.bossDrones.length) de = hD(s.bossDrones, l, px, py, (d, j) => { dO(d.x, d.y); s.bossDrones.splice(j, 1); events |= EVENT_DRONE; lg('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.'); });
+   if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); s.bossDefeated = true; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); } } }
    if (de) s.lasers.splice(i, 1);
   }
   if (sh.invulnerable <= 0) {
@@ -330,14 +190,8 @@ export function createWorld(rn, opts = {}) {
     if (d < a.radius + SHIP.radius - 2) {
      const nx = (sh.x - a.x) / (d || 1), ny = (sh.y - a.y) / (d || 1);
      sh.vx = nx * 260; sh.vy = ny * 260;
-     if (ab()) { break; }
-     sh.hull -= HULL_HIT;
-     sh.invulnerable = INVULNERABLE;
-     s.shake = 0.6;
-     bu(sh.x, sh.y, '#ff6b6b', 16, 200);
-     events |= EVENT_HIT;
-     lg('Tabrakan asteroid! Lambung rusak.');
-     if (sh.hull <= 0) { hb(40, 300); return over('hull', 'Lambung hancur — kapal karam.'); }
+     const hr = ht(HULL_HIT, EVENT_HIT, 'Tabrakan asteroid! Lambung rusak.', 'hull', 'Lambung hancur — kapal karam.', null, 16, 200, 0.6, INVULNERABLE);
+     if (hr) return hr;
      break;
     } else if (d < a.radius + SHIP.radius + 26 && speed > 200 && !a.grazed) {
      a.grazed = true;
@@ -348,230 +202,53 @@ export function createWorld(rn, opts = {}) {
     }
    }
   }
-  // Badai Asteroid (Kala): rocks batter the hull inside the red ring.
+  // Badai Asteroid.
   if (s.system === 'kala' && s.storm && sh.invulnerable <= 0 && ds(s.storm) < ASTORM.radius) {
    const hr = ht(ASTORM.damage, EVENT_STORM, `Badai Asteroid menghantam lambung! -${ASTORM.damage}.`, 'storm', 'Kapal hancur di Badai Asteroid.', null);
    if (hr) return hr;
   }
-  // Storm gold (Kala): 3 ores inside the ring pay +10 each.
-  if (s.system === 'kala' && s.storm) for (const o of s.storm.ores) {
-   if (o.taken) continue;
-   const ox = s.storm.x + cos(o.a) * o.r, oy = s.storm.y + sin(o.a) * o.r;
-   if (ds({ x: ox, y: oy }) < ORE_PICKUP.collect) {
-    o.taken = true; sh.ore += ASTORM.oreValue; events |= EVENT_PICKUP;
-    sk(ox, oy, '#ffc857', 8);
-    lg(`Emas Badai diambil! +${ASTORM.oreValue} bijih.`);
-   }
-  }
+  // Storm gold.
+  if (s.system === 'kala' && s.storm) for (const o of s.storm.ores) { if (o.taken) continue; const ox = s.storm.x + cos(o.a) * o.r, oy = s.storm.y + sin(o.a) * o.r; if (ds({ x: ox, y: oy }) < ORE_PICKUP.collect) { o.taken = true; sh.ore += ASTORM.oreValue; events |= EVENT_PICKUP; sk(ox, oy, '#ffc857', 8); lg(`Emas Badai diambil! +${ASTORM.oreValue} bijih.`); } }
   s.moteTimer -= dt;
-  if (s.moteTimer <= 0 && s.pickups.length < 12) {
-   s.moteTimer = 4;
-   const a = r(0, TAU), d = r(240, 420);
-   s.pickups.push({ x: sh.x + cos(a) * d, y: sh.y + sin(a) * d, vx: 0, vy: 0, value: 2, kind: 'ore' });
-  }
-  for (let i = s.pickups.length - 1; i >= 0; i--) {
-   const p = s.pickups[i];
-   if (p.life !== undefined && (p.life -= dt) <= 0) { s.pickups.splice(i, 1); continue; }
-   p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.vy *= 0.98;
-   const d = ds(p);
-   if (d < ORE_PICKUP.magnet) { p.vx += (sh.x - p.x) / (d || 1) * 300 * dt; p.vy += (sh.y - p.y) / (d || 1) * 300 * dt; }
-   if (d < ORE_PICKUP.collect) {
-    if (p.kind !== 'fuel') { sh.ore += p.value; lg(`+${p.value} bijih bijih.`); }
-    else { sh.fuel = min(sh.fuelMax, sh.fuel + p.value); fW = sh.fuel <= FUEL.lowWarning; lg(`+${p.value} bahan bakar dari tangki hanyut.`); }
-    events |= EVENT_PICKUP;
-    if (p.kind === 'frag') events |= EVENT_FRAG;
-    sk(p.x, p.y, '#ffc857', 5);
-    s.pickups.splice(i, 1);
-   }
-  }
+  if (s.moteTimer <= 0 && s.pickups.length < 12) { s.moteTimer = 4; const a = r(0, TAU), d = r(240, 420); s.pickups.push({ x: sh.x + cos(a) * d, y: sh.y + sin(a) * d, vx: 0, vy: 0, value: 2, kind: 'ore' }); }
+  for (let i = s.pickups.length - 1; i >= 0; i--) { const p = s.pickups[i]; if (p.life !== undefined && (p.life -= dt) <= 0) { s.pickups.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.vy *= 0.98; const d = ds(p); if (d < ORE_PICKUP.magnet) { p.vx += (sh.x - p.x) / (d || 1) * 300 * dt; p.vy += (sh.y - p.y) / (d || 1) * 300 * dt; } if (d < ORE_PICKUP.collect) { if (p.kind !== 'fuel') { sh.ore += p.value; lg(`+${p.value} bijih bijih.`); } else { sh.fuel = min(sh.fuelMax, sh.fuel + p.value); fW = sh.fuel <= FUEL.lowWarning; lg(`+${p.value} bahan bakar dari tangki hanyut.`); } events |= EVENT_PICKUP; if (p.kind === 'frag') events |= EVENT_FRAG; sk(p.x, p.y, '#ffc857', 5); s.pickups.splice(i, 1); } }
   const stD = ds(s.station);
   s.docked = s.system === 'seruni' && stD < SHIP.dockRange;
-  if (s.docked) {
-   if (!dk) { dk = true; events |= EVENT_DOCK; lg('Merapat ke Stasiun Surya — pengisian bahan bakar. Bengkel buka: tekan 1-4 untuk upgrade.'); }
-   sh.fuel = min(sh.fuelMax, sh.fuel + 25 * dt);
-   if (sh.fuel > FUEL.lowWarning) fW = false;
-   if (ct.buy) {
-    const up = UPGRADES.find((u) => u.key === ct.buy);
-    if (up && !sh.upgrades[up.id] && sh.ore >= up.cost) {
-     sh.ore -= up.cost;
-     sh.upgrades[up.id] = true;
-     if (up.id === 'tank') { sh.fuelMax += 50; sh.fuel = min(sh.fuelMax, sh.fuel + 50); }
-     if (up.id === 'shield') { sh.hullMax += 50; sh.hull = min(sh.hullMax, sh.hull + 50); }
-     events |= EVENT_BUY;
-     bu(s.station.x, s.station.y, '#ffc857', 18, 160);
-     lg(`Upgrade terpasang: ${up.name} — ${up.desc}.`);
-    }
-   }
-  } else dk = false;
+  if (s.docked) { if (!dk) { dk = true; events |= EVENT_DOCK; lg('Merapat ke Stasiun Surya — pengisian bahan bakar. Bengkel buka: tekan 1-4 untuk upgrade.'); } sh.fuel = min(sh.fuelMax, sh.fuel + 25 * dt); if (sh.fuel > FUEL.lowWarning) fW = false; if (ct.buy) { const up = UPGRADES.find((u) => u.key === ct.buy); if (up && !sh.upgrades[up.id] && sh.ore >= up.cost) { sh.ore -= up.cost; sh.upgrades[up.id] = true; if (up.id === 'tank') { sh.fuelMax += 50; sh.fuel = min(sh.fuelMax, sh.fuel + 50); } if (up.id === 'shield') { sh.hullMax += 50; sh.hull = min(sh.hullMax, sh.hull + 50); } events |= EVENT_BUY; bu(s.station.x, s.station.y, '#ffc857', 18, 160); lg(`Upgrade terpasang: ${up.name} — ${up.desc}.`); } } } else dk = false;
   if (s.craftOpen && ct.buy) {
    const t = CRAFT_TRACKS.find((x) => x.key === ct.buy);
    if (t) { const lvl = forge(sh, t); if (lvl > 0) { events |= EVENT_BUY; bu(sh.x, sh.y, '#ffc857', 18, 160); lg(`Ditempa: ${t.name} Mk ${lvl} — ${t.desc}.`); } }
   }
-  if (!s.comet) {
-   s.cometTimer -= dt;
-   if (s.cometTimer <= 0) {
-    const a = r(0, TAU), fL = rn() < 0.5;
-    s.comet = { x: fL ? 80 : WORLD.width - 80, y: SUN.y + sin(a) * 700, vx: (fL ? 1 : -1) * COMET.speed, vy: cos(a) * 90, drop: 0 };
-    // Twin plan: the mirrored diagonal, 25 s later — derived from this
-    // spawn alone, so the twin costs the RNG stream nothing.
-    s.comet2Plan = { x: fL ? WORLD.width - 80 : 80, y: SUN.y - sin(a) * 700, vx: (fL ? -1 : 1) * COMET.speed, vy: -cos(a) * 90 };
-    s.cometTimer2 = COMET.twinGap;
-    lg('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
-   }
-  } else {
+  // Tail sheds +2 ore.
+  const dr = (c) => { c.drop = (c.drop || 0) - dt; if (c.drop <= 0) { c.drop = COMET.fragEvery; s.pickups.push({ x: c.x - sign(c.vx) * 30, y: c.y + sin(c.x * 0.05) * 6, vx: -c.vx * 0.06, vy: cos(c.x * 0.03) * 8, value: max(1, round(COMET.fragOre * df.cometMult)), kind: 'frag', life: COMET.fragLife }); } };
+  // Catch a comet.
+  const cc = (c, col, id, nm) => { const d = ds(c); if (d < COMET.collectRadius) { const dR = round(COMET.rewardData * df.cometMult), oR = round(COMET.rewardOre * df.cometMult); sh.data += dR; sh.ore += oR; shk(0.25); bu(c.x, c.y, col, 26, 220); events |= EVENT_COMET; cx(id); lg(`${nm} ditangkap! +${dR} data, +${oR} bijih.`); return 1; } if (c.x < -120 || c.x > WORLD.width + 120 || c.y < -120 || c.y > WORLD.height + 120) return 2; return 0; };
+  if (!s.comet) { s.cometTimer -= dt; if (s.cometTimer <= 0) { const a = r(0, TAU), fL = rn() < 0.5; s.comet = { x: fL ? 80 : WORLD.width - 80, y: SUN.y + sin(a) * 700, vx: (fL ? 1 : -1) * COMET.speed, vy: cos(a) * 90, drop: 0 }; s.comet2Plan = { x: fL ? WORLD.width - 80 : 80, y: SUN.y - sin(a) * 700, vx: (fL ? -1 : 1) * COMET.speed, vy: -cos(a) * 90 }; s.cometTimer2 = COMET.twinGap; lg('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.'); } } else {
    const c = s.comet;
    c.x += c.vx * dt; c.y += c.vy * dt;
-   // Ekor Komet: the tail sheds a +2 ore fragment every 0.7 s; each fades in 8 s.
-   // The scatter is a pure function of the comet's x (no RNG), so the
-   // deterministic end drive keeps its 1905 score.
-   c.drop = (c.drop || 0) - dt;
-   if (c.drop <= 0) {
-    c.drop = COMET.fragEvery;
-    s.pickups.push({ x: c.x - sign(c.vx) * 30, y: c.y + sin(c.x * 0.05) * 6, vx: -c.vx * 0.06, vy: cos(c.x * 0.03) * 8, value: max(1, round(COMET.fragOre * df.cometMult)), kind: 'frag', life: COMET.fragLife });
-   }
-   if (rn() < 0.5) s.particles.push({ x: c.x - sign(c.vx) * 14, y: c.y + r(-8, 8), vx: -c.vx * 0.1, vy: r(-10, 10), life: 0.7, max: 0.7, color: '#ffd97a', size: 2.5 });
-   const cd = ds(c);
-   if (cd < COMET.collectRadius) {
-    const dR = round(COMET.rewardData * df.cometMult), oR = round(COMET.rewardOre * df.cometMult);
-    sh.data += dR; sh.ore += oR;
-    shk(0.25);
-    bu(c.x, c.y, '#ffd97a', 26, 220);
-    events |= EVENT_COMET;
-    cx('comet');
-    lg(`Komet Emas ditangkap! +${dR} data, +${oR} bijih.`);
-    s.comet = null;
-    s.cometTimer = COMET.interval;
-   } else if (c.x < -120 || c.x > WORLD.width + 120 || c.y < -120 || c.y > WORLD.height + 120) {
-    s.comet = null;
-    s.cometTimer = COMET.interval;
-   }
+   dr(c);
+   if (rn() < 0.5) pt(c.x - sign(c.vx) * 14, c.y + r(-8, 8), -c.vx * 0.1, r(-10, 10), 0.7, '#ffd97a', 2.5);
+   if (cc(c, '#ffd97a', 'comet', 'Komet Emas')) { s.comet = null; s.cometTimer = COMET.interval; }
   }
-  // Komet Kembar: the silver twin, 25 s after the gold comet on the mirrored
-  // diagonal. It reuses the fragment path exactly — same +2 ore, same 0.7 s
-  // cadence, same 8 s life, same EVENT_FRAG. It draws NO RNG: its spawn is
-  // the mirror of the gold comet's, its scatter is f(x), its sparkles are
-  // a deterministic every-other-step puff — so the end drive's RNG stream
-  // stays identical to r92 except for fragments the drive actually collects.
-  if (!s.comet2 && s.comet2Plan) {
-   s.cometTimer2 -= dt;
-   if (s.cometTimer2 <= 0) {
-    s.comet2 = { ...s.comet2Plan, drop: 0, puff: 0 };
-    s.comet2Plan = null;
-    lg('☄ Komet Perak melintas! Kembarannya si Emas — terbang menembusnya juga.');
-   }
-  } else if (s.comet2) {
+  // Komet Kembar.
+  if (!s.comet2 && s.comet2Plan) { s.cometTimer2 -= dt; if (s.cometTimer2 <= 0) { s.comet2 = { ...s.comet2Plan, drop: 0, puff: 0 }; s.comet2Plan = null; lg('☄ Komet Perak melintas! Kembarannya si Emas — terbang menembusnya juga.'); } } else if (s.comet2) {
    const c2 = s.comet2;
    c2.x += c2.vx * dt; c2.y += c2.vy * dt;
-   c2.drop = (c2.drop || 0) - dt;
-   if (c2.drop <= 0) {
-    c2.drop = COMET.fragEvery;
-    s.pickups.push({ x: c2.x - sign(c2.vx) * 30, y: c2.y + sin(c2.x * 0.05) * 6, vx: -c2.vx * 0.06, vy: cos(c2.x * 0.03) * 8, value: max(1, round(COMET.fragOre * df.cometMult)), kind: 'frag', life: COMET.fragLife });
-   }
+   dr(c2);
    c2.puff += 1;
-   if (c2.puff % 2 === 0) s.particles.push({ x: c2.x - sign(c2.vx) * 14, y: c2.y + sin(c2.x * 0.11) * 8, vx: -c2.vx * 0.1, vy: cos(c2.x * 0.07) * 10, life: 0.7, max: 0.7, color: '#dfe6f2', size: 2.5 });
-   const cd2 = ds(c2);
-   if (cd2 < COMET.collectRadius) {
-    const dR = round(COMET.rewardData * df.cometMult), oR = round(COMET.rewardOre * df.cometMult);
-    sh.data += dR; sh.ore += oR;
-    shk(0.25);
-    bu(c2.x, c2.y, '#dfe6f2', 26, 220);
-    events |= EVENT_COMET;
-    cx('comet2');
-    lg(`Komet Perak ditangkap! +${dR} data, +${oR} bijih.`);
-    s.comet2 = null;
-   } else if (c2.x < -120 || c2.x > WORLD.width + 120 || c2.y < -120 || c2.y > WORLD.height + 120) {
-    s.comet2 = null;
-   }
+   if (c2.puff % 2 === 0) pt(c2.x - sign(c2.vx) * 14, c2.y + sin(c2.x * 0.11) * 8, -c2.vx * 0.1, cos(c2.x * 0.07) * 10, 0.7, '#dfe6f2', 2.5);
+   if (cc(c2, '#dfe6f2', 'comet2', 'Komet Perak')) s.comet2 = null;
   }
-  function fA() {
-   const an = s.anomaly;
-   const sD = an.chain ? CHAIN_ARCS[an.chainArc].steps[an.chainStep] : null;
-   if (an.kind === 'signal') {
-    const gain = sD ? sD.data : ANOMALY.rewardSignalData;
-    sh.data += gain;
-    lg(`Sinyal terurai! +${gain} data — peta bintang kuno.`);
-   } else if (an.kind === 'debris') {
-    const gain = sD ? sD.ore : ANOMALY.rewardDebrisOre;
-    sh.ore += gain;
-    sh.relicShield = true;
-    lg(`Puing Kuno diambil! +${gain} bijih — Perisai Relik aktif!`);
-   } else {
-    const gain = sD ? sD.data : ANOMALY.rewardStormData;
-    sh.data += gain;
-    sh.hull = max(1, sh.hull - ANOMALY.stormHullCost);
-    lg(`Badai ditunggangi! +${gain} data, lambung -${ANOMALY.stormHullCost}.`);
-   }
-   bu(an.x, an.y, '#c084fc', 24, 200);
-   shk(0.2);
-   events |= EVENT_ANOMALY;
-   if (an.chain) {
-    s.chainStep += 1;
-    if (s.chainStep >= 3) {
-     const arc = CHAIN_ARCS[an.chainArc];
-     sh.data += arc.finalBonus.data;
-     sh.ore += arc.finalBonus.ore;
-     s.chainActive = false; s.chainStep = 0; s.chainArc += 1; s.chainArcsDone += 1;
-     bu(an.x, an.y, '#ffd97a', 30, 260);
-     lg(arc.finalText);
-    } else {
-     lg(`Rantai ${CHAIN_ARCS[an.chainArc].name} berlanjut — langkah ${s.chainStep + 1}/3 segera muncul.`);
-    }
-   } else {
-    s.anomaliesResolved += 1;
-   }
-   s.anomaly = null;
-   s.anomalyScanning = false;
-   s.anomalyTimer = s.anomalyInterval;
-  }
-  function mA() {
-   let def, ch = false, cA = 0, cS = 0;
-   if (s.chainActive) {
-    const arc = CHAIN_ARCS[s.chainArc % CHAIN_ARCS.length];
-    def = arc.steps[s.chainStep];
-    ch = true; cA = s.chainArc % CHAIN_ARCS.length; cS = s.chainStep;
-   } else if (s.anomaliesResolved > 0 && s.anomaliesResolved % 3 === 2) {
-    const arc = CHAIN_ARCS[s.chainArc % CHAIN_ARCS.length];
-    s.chainActive = true; s.chainStep = 0;
-    def = arc.steps[0];
-    ch = true; cA = s.chainArc % CHAIN_ARCS.length;
-    lg(`⛓ Rantai dimulai: ${arc.name} — tiga langkah berurutan, hadiah makin besar!`);
-   } else {
-    def = ANOMALY_KINDS[s.anomalyKind % ANOMALY_KINDS.length];
-    s.anomalyKind += 1;
-   }
-   let ax = SUN.x, ay = SUN.y;
-   for (let tries = 0; tries < 6; tries++) {
-    const a = r(0, TAU), rr = r(450, 1100);
-    ax = SUN.x + cos(a) * rr;
-    ay = SUN.y + sin(a) * rr;
-    ax = max(120, min(WORLD.width - 120, ax));
-    ay = max(120, min(WORLD.height - 120, ay));
-    if (hypot(ax - sh.x, ay - sh.y) > 350) break;
-   }
-   s.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0, chain: ch, chainArc: cA, chainStep: cS, reward: def.kind==='debris'?(ch?def.ore:ANOMALY.rewardDebrisOre):0 };
-   s.anomalyScanning = false;
-   lg(`◈ Anomali terdeteksi: ${def.name} — ${def.hint}.`);
-  }
-  if (!s.anomaly) {
-   s.anomalyTimer -= dt;
-   if (s.anomalyTimer <= 0) mA();
-  } else {
-   const an = s.anomaly;
-   an.age += dt;
-   if (an.age >= ANOMALY.lifetime) {
-    if (an.chain) { s.chainActive = false; s.chainStep = 0; lg(`Rantai ${CHAIN_ARCS[an.chainArc].name} terputus — langkahnya memudar.`); }
-    else lg(`Anomali ${an.name} memudar sebelum sempat diselesaikan.`);
-    s.anomaly = null;
-    s.anomalyScanning = false;
-    s.anomalyTimer = s.anomalyInterval;
-   } else if (an.kind === 'signal') {
+  function fA() { const an = s.anomaly; const sD = an.chain ? CHAIN_ARCS[an.chainArc].steps[an.chainStep] : null; if (an.kind === 'signal') { const gain = sD ? sD.data : ANOMALY.rewardSignalData; sh.data += gain; lg(`Sinyal terurai! +${gain} data — peta bintang kuno.`); } else if (an.kind === 'debris') { const gain = sD ? sD.ore : ANOMALY.rewardDebrisOre; sh.ore += gain; sh.relicShield = true; lg(`Puing Kuno diambil! +${gain} bijih — Perisai Relik aktif!`); } else { const gain = sD ? sD.data : ANOMALY.rewardStormData; sh.data += gain; sh.hull = max(1, sh.hull - ANOMALY.stormHullCost); lg(`Badai ditunggangi! +${gain} data, lambung -${ANOMALY.stormHullCost}.`); } bu(an.x, an.y, '#c084fc', 24, 200); shk(0.2); events |= EVENT_ANOMALY; if (an.chain) { s.chainStep += 1; if (s.chainStep >= 3) { const arc = CHAIN_ARCS[an.chainArc]; sh.data += arc.finalBonus.data; sh.ore += arc.finalBonus.ore; s.chainActive = false; s.chainStep = 0; s.chainArc += 1; s.chainArcsDone += 1; bu(an.x, an.y, '#ffd97a', 30, 260); lg(arc.finalText); } else lg(`Rantai ${CHAIN_ARCS[an.chainArc].name} berlanjut — langkah ${s.chainStep + 1}/3 segera muncul.`); } else s.anomaliesResolved += 1; s.anomaly = null; s.anomalyScanning = false; s.anomalyTimer = s.anomalyInterval; }
+  function mA() { let def, ch = false, cA = 0, cS = 0; if (s.chainActive) { const arc = CHAIN_ARCS[s.chainArc % CHAIN_ARCS.length]; def = arc.steps[s.chainStep]; ch = true; cA = s.chainArc % CHAIN_ARCS.length; cS = s.chainStep; } else if (s.anomaliesResolved > 0 && s.anomaliesResolved % 3 === 2) { const arc = CHAIN_ARCS[s.chainArc % CHAIN_ARCS.length]; s.chainActive = true; s.chainStep = 0; def = arc.steps[0]; ch = true; cA = s.chainArc % CHAIN_ARCS.length; lg(`⛓ Rantai dimulai: ${arc.name} — tiga langkah berurutan, hadiah makin besar!`); } else { def = ANOMALY_KINDS[s.anomalyKind % ANOMALY_KINDS.length]; s.anomalyKind += 1; } let ax = SUN.x, ay = SUN.y; for (let tries = 0; tries < 6; tries++) { const a = r(0, TAU), rr = r(450, 1100); ax = SUN.x + cos(a) * rr; ay = SUN.y + sin(a) * rr; ax = max(120, min(WORLD.width - 120, ax)); ay = max(120, min(WORLD.height - 120, ay)); if (hypot(ax - sh.x, ay - sh.y) > 350) break; } s.anomaly = { kind: def.kind, name: def.name, hint: def.hint, x: ax, y: ay, age: 0, progress: 0, chain: ch, chainArc: cA, chainStep: cS, reward: def.kind==='debris'?(ch?def.ore:ANOMALY.rewardDebrisOre):0 }; s.anomalyScanning = false; lg(`◈ Anomali terdeteksi: ${def.name} — ${def.hint}.`); }
+  if (!s.anomaly) { s.anomalyTimer -= dt; if (s.anomalyTimer <= 0) mA(); } else { const an = s.anomaly; an.age += dt; if (an.age >= ANOMALY.lifetime) { if (an.chain) { s.chainActive = false; s.chainStep = 0; lg(`Rantai ${CHAIN_ARCS[an.chainArc].name} terputus — langkahnya memudar.`); } else lg(`Anomali ${an.name} memudar sebelum sempat diselesaikan.`); s.anomaly = null; s.anomalyScanning = false; s.anomalyTimer = s.anomalyInterval; } else if (an.kind === 'signal') {
     const d = ds(an), spd = hypot(sh.vx, sh.vy);
     if (s.anomalyScanning) {
      if (d > ANOMALY.scanRange + 30) s.anomalyScanning = false;
      else if (spd > SHIP.scanMaxSpeed) an.progress = max(0, an.progress - dt / ANOMALY.scanTime * 0.5);
      else {
       an.progress += dt / ANOMALY.scanTime;
-      if (rn() < 0.3) s.particles.push({ x: an.x + r(-30, 30), y: an.y + r(-30, 30), vx: 0, vy: -14, life: 0.6, max: 0.6, color: '#c084fc', size: 2 });
+      if (rn() < 0.3) pt(an.x + r(-30, 30), an.y + r(-30, 30), 0, -14, 0.6, '#c084fc', 2);
       if (an.progress >= 1) fA();
      }
     }
@@ -618,7 +295,7 @@ export function createWorld(rn, opts = {}) {
     }
    } else if (vd > VORTEX.pullRange) v.armed = true;
   }
-  // Old Station (Kala): hold E to salvage, once.
+  // Old Station.
   if (s.system === 'kala' && s.oldStation && !s.oldStation.salvaged) {
    const o = s.oldStation, od = ds(o);
    if (od < OLD_STATION.salvageRange && !o.hinted) { o.hinted = true; lg('✦ Stasiun Tua terdeteksi — tahan E di dekatnya untuk membongkar.'); }
@@ -627,7 +304,7 @@ export function createWorld(rn, opts = {}) {
     if (spd > SHIP.scanMaxSpeed) o.progress = max(0, o.progress - dt / OLD_STATION.salvageTime * 0.5);
     else {
      o.progress += dt / OLD_STATION.salvageTime;
-     if (rn() < 0.3) s.particles.push({ x: o.x + r(-40, 40), y: o.y + r(-20, 20), vx: 0, vy: -14, life: 0.6, max: 0.6, color: '#ffb347', size: 2 });
+     if (rn() < 0.3) pt(o.x + r(-40, 40), o.y + r(-20, 20), 0, -14, 0.6, '#ffb347', 2);
      if (o.progress >= 1) {
       o.salvaged = true; o.progress = 0;
       sh.ore += OLD_STATION.ore; sh.data += OLD_STATION.data;
@@ -640,7 +317,7 @@ export function createWorld(rn, opts = {}) {
     }
    } else if (o.progress > 0) o.progress = max(0, o.progress - dt * 0.5);
   }
-  // Seruni loot: hold E close and slow to board, once — ore in, hull scraped.
+  // Seruni loot.
   const loot = (st, C, ev, col, em, nm, pl, cs) => {
    if (!st || st.looted) return 0;
    const d = ds(st);
@@ -799,7 +476,7 @@ export function createWorld(rn, opts = {}) {
     } else {
      p.scanProgress += dt / sT;
     }
-    if (rn() < 0.25) s.particles.push({ x: p.x + r(-p.size, p.size), y: p.y + r(-p.size, p.size), vx: 0, vy: -14, life: 0.6, max: 0.6, color: '#57d6ff', size: 2 });
+    if (rn() < 0.25) pt(p.x + r(-p.size, p.size), p.y + r(-p.size, p.size), 0, -14, 0.6, '#57d6ff', 2);
     if (p.scanProgress >= 1) {
      p.discovered = true;
      p.scanProgress = 0;
@@ -827,14 +504,7 @@ export function createWorld(rn, opts = {}) {
   uC(dt, false);
   return events;
  }
- function sH(x1, y1, x2, y2, mx, my, r) {
-  const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
-  let t = len2 === 0 ? 0 : (mx - x1) * dx + (my - y1) * dy;
-  t = len2 === 0 ? 0 : t / len2;
-  t = max(0, min(1, t));
-  const nx = x1 + t * dx, ny = y1 + t * dy;
-  return hypot(mx - nx, my - ny) < r;
- }
+ function sH(x1, y1, x2, y2, mx, my, r) { const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy; let t = len2 === 0 ? 0 : ((mx - x1) * dx + (my - y1) * dy) / len2; t = max(0, min(1, t)); const nx = x1 + t * dx, ny = y1 + t * dy; return hypot(mx - nx, my - ny) < r; }
  function uF(dt) {
   if (s.shake > 0) s.shake = max(0, s.shake - dt * 1.6);
   if (s.warpFlash > 0) s.warpFlash = max(0, s.warpFlash - dt);
