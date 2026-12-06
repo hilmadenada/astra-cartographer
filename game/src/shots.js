@@ -375,7 +375,8 @@ export function stageShot(name, world) {
     st.ship.vx = 0; st.ship.vy = 0; st.ship.angle = Math.PI;
     st.shake = 0; st.trail = [];
     // r78: the shield STAYS in the victory frame — the ship that won the duel
-    // arrives still wearing its gold ring (label gated off in render: !s.won).
+    // arrives still wearing its gold ring (r79: label raised +16 px in render
+    // when won, so the pill clears the PUING KUNO label).
     st.ship.relicShield = true;
     st.anomaly = { kind: 'debris', name: 'Puing Kuno', hint: 'Terbang menembusnya untuk mengambil relik', x: st.ship.x - 30, y: st.ship.y, age: 0, progress: 0, chain: false, chainArc: 0, chainStep: 0, reward: ANOMALY.rewardDebrisOre };
     return { screen: SCREEN_WIN, best: world.state.score };
