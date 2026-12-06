@@ -241,6 +241,11 @@ export function stageShot(name, world) {
       state.pickups = state.pickups.filter((p) => p.kind !== 'frag');
       state.comet = { x: state.camera.x + 400, y: state.camera.y + 240, vx: COMET.speed, vy: 0, drop: COMET.fragEvery };
       for (let k = 0; k < 4; k++) state.pickups.push({ x: state.comet.x - 50 - k * 40, y: state.comet.y + (k % 2 ? 8 : -8), vx: 0, vy: 0, value: COMET.fragOre, kind: 'frag', life: COMET.fragLife });
+      // Silver twin in the lower-middle (520,400), flying left on the
+      // opposite diagonal — clear of the boss, vortex rim, ship, the three
+      // wrecks, the gold comet, and the slingshot arc sample itself.
+      state.comet2 = { x: state.camera.x + 520, y: state.camera.y + 400, vx: -COMET.speed, vy: -90, drop: COMET.fragEvery, puff: 0 };
+      for (let k = 0; k < 4; k++) state.pickups.push({ x: state.comet2.x + 50 + k * 40, y: state.comet2.y + (k % 2 ? 8 : -8), vx: 0, vy: 0, value: COMET.fragOre, kind: 'frag', life: COMET.fragLife });
       // Gold sparks where the laser bites the boss.
       for (let k = 0; k < 8; k++) {
         const ang = (k / 8) * Math.PI * 2;

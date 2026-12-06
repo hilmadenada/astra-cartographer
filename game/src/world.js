@@ -56,7 +56,7 @@ export function createWorld(rn, opts = {}) {
   s.relay = { ...RELAY, looted: false, progress: 0, hinted: false };
   s.codex = {};
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: df.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: df.hullMax, upgrades: { tank: false, shield: false, laser: false, scanner: false }, craft: { engine: 0, laser: 0, hull: 0 }, invulnerable: 0, relicShield: false, thrusting: false };
-  s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.moteTimer = 5;
+  s.shake = 0; s.docked = false; s.craftOpen = false; s.comet = null; s.cometTimer = 40; s.comet2 = null; s.cometTimer2 = 0; s.comet2Plan = null; s.moteTimer = 5;
   s.anomaly = null; s.anomalyTimer = ANOMALY.firstAt; s.anomalyKind = 0; s.anomalyScanning = false;
   s.planets = PLANETS.map((p, i) => ({ ...p, discovered: false, scanProgress: 0, x: SUN.x + cos(p.angle) * p.orbit, y: SUN.y + sin(p.angle) * p.orbit, tex: tf(p.kind, 0x51f7 + i * 7919) }));
   s.planetsKala = KALA_PLANETS.map((p, i) => ({ ...p, discovered: false, scanProgress: 0, x: SUN.x + cos(p.angle) * p.orbit, y: SUN.y + sin(p.angle) * p.orbit, tex: tf(p.kind, 0x9e37 + i * 7919) }));
@@ -412,6 +412,10 @@ export function createWorld(rn, opts = {}) {
    if (s.cometTimer <= 0) {
     const a = r(0, TAU), fL = rn() < 0.5;
     s.comet = { x: fL ? 80 : WORLD.width - 80, y: SUN.y + sin(a) * 700, vx: (fL ? 1 : -1) * COMET.speed, vy: cos(a) * 90, drop: 0 };
+    // Twin plan: the mirrored diagonal, 25 s later — derived from this
+    // spawn alone, so the twin costs the RNG stream nothing.
+    s.comet2Plan = { x: fL ? WORLD.width - 80 : 80, y: SUN.y - sin(a) * 700, vx: (fL ? -1 : 1) * COMET.speed, vy: -cos(a) * 90 };
+    s.cometTimer2 = COMET.twinGap;
     lg('☄ Komet Emas melintas! Terbang menembusnya untuk bonus data dan bijih.');
    }
   } else {
@@ -440,6 +444,43 @@ export function createWorld(rn, opts = {}) {
    } else if (c.x < -120 || c.x > WORLD.width + 120 || c.y < -120 || c.y > WORLD.height + 120) {
     s.comet = null;
     s.cometTimer = COMET.interval;
+   }
+  }
+  // Komet Kembar: the silver twin, 25 s after the gold comet on the mirrored
+  // diagonal. It reuses the fragment path exactly — same +2 ore, same 0.7 s
+  // cadence, same 8 s life, same EVENT_FRAG. It draws NO RNG: its spawn is
+  // the mirror of the gold comet's, its scatter is f(x), its sparkles are
+  // a deterministic every-other-step puff — so the end drive's RNG stream
+  // stays identical to r92 except for fragments the drive actually collects.
+  if (!s.comet2 && s.comet2Plan) {
+   s.cometTimer2 -= dt;
+   if (s.cometTimer2 <= 0) {
+    s.comet2 = { ...s.comet2Plan, drop: 0, puff: 0 };
+    s.comet2Plan = null;
+    lg('☄ Komet Perak melintas! Kembarannya si Emas — terbang menembusnya juga.');
+   }
+  } else if (s.comet2) {
+   const c2 = s.comet2;
+   c2.x += c2.vx * dt; c2.y += c2.vy * dt;
+   c2.drop = (c2.drop || 0) - dt;
+   if (c2.drop <= 0) {
+    c2.drop = COMET.fragEvery;
+    s.pickups.push({ x: c2.x - sign(c2.vx) * 30, y: c2.y + sin(c2.x * 0.05) * 6, vx: -c2.vx * 0.06, vy: cos(c2.x * 0.03) * 8, value: max(1, round(COMET.fragOre * df.cometMult)), kind: 'frag', life: COMET.fragLife });
+   }
+   c2.puff += 1;
+   if (c2.puff % 2 === 0) s.particles.push({ x: c2.x - sign(c2.vx) * 14, y: c2.y + sin(c2.x * 0.11) * 8, vx: -c2.vx * 0.1, vy: cos(c2.x * 0.07) * 10, life: 0.7, max: 0.7, color: '#dfe6f2', size: 2.5 });
+   const cd2 = ds(c2);
+   if (cd2 < COMET.collectRadius) {
+    const dR = round(COMET.rewardData * df.cometMult), oR = round(COMET.rewardOre * df.cometMult);
+    sh.data += dR; sh.ore += oR;
+    shk(0.25);
+    bu(c2.x, c2.y, '#dfe6f2', 26, 220);
+    events |= EVENT_COMET;
+    cx('comet2');
+    lg(`Komet Perak ditangkap! +${dR} data, +${oR} bijih.`);
+    s.comet2 = null;
+   } else if (c2.x < -120 || c2.x > WORLD.width + 120 || c2.y < -120 || c2.y > WORLD.height + 120) {
+    s.comet2 = null;
    }
   }
   function fA() {

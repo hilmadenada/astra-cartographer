@@ -526,18 +526,9 @@ export function createRenderer(canvas){
     FD(M0.color,MP.x,MP.y,M0.size);
   }
   GA(1);
-  if(s.comet){
-    const C1=s.comet;
-    const CP=proj(C1.x,C1.y);
-    const T1=200;
-    const X1=CP.x-Math.sign(C1.vx)*T1;
-    const Y1=CP.y-(C1.vy/Math.abs(C1.vx))*T1;
-    SL(L(CP.x,CP.y,X1,Y1,[[0,'rgba(255,217,122,1)'],[1,'rgba(255,217,122,0)']]),7);
-    LN(CP.x,CP.y,X1,Y1);
-    GL(CP.x,CP.y,2,52,[[0,'rgba(255,240,180,.95)'],[.4,'rgba(255,200,90,.5)'],[1,'rgba(255,200,90,0)']],52);
-    FD('#fff6d8',CP.x,CP.y,7);
-    TC('☄ KOMET EMAS',CP.x,CP.y-32,f71,'#ffd97a');
-  }
+  const DC=(C,t,h,g,hd,lab,lc)=>{const P=proj(C.x,C.y),X=P.x-Math.sign(C.vx)*200,Y=P.y-(C.vy/Math.abs(C.vx))*200;SL(L(P.x,P.y,X,Y,[[0,'rgba('+t+',1)'],[1,'rgba('+t+',0)']]),7);LN(P.x,P.y,X,Y);GL(P.x,P.y,2,52,[[0,'rgba('+h+',.95)'],[.4,'rgba('+g+',.5)'],[1,'rgba('+g+',0)']],52);FD(hd,P.x,P.y,7);TC(lab,P.x,P.y-32,f71,lc);};
+  if(s.comet)DC(s.comet,'255,217,122','255,240,180','255,200,90','#fff6d8','☄ KOMET EMAS','#ffd97a');
+  if(s.comet2)DC(s.comet2,'223,230,242','244,247,255','210,220,240','#f4f7ff','☄ KOMET PERAK','#dfe6f2');
   if(s.anomaly){
     const A9=s.anomaly;
     const AP=proj(A9.x,A9.y);
