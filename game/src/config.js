@@ -286,6 +286,16 @@ export const MINER = { x: SUN.x - 1400, y: SUN.y - 800, size: 50, ore: 35, hullC
  * Fly through it once: +40 fuel. Never in a rush run. */
 export const DEPOT = { x: SUN.x - 575, y: SUN.y + 950, size: 48, fuel: 40, radius: 40 };
 
+/** Galangan Darurat (Seruni): a derelict drydock frame due east of the sun,
+ * the closest achievable point to the NE quadrant that satisfies every
+ * fixed-object rule — 791 px from the gate, 626+ px from the wrecks.
+ * No point in NE Seruni clears 600 px from the autopilot legs (best is
+ * 370 px); this one keeps 340 px in seed 1 and 125+ px across seeds 1–12,
+ * 3.1x the 40 px fly-through radius. Hull is not scored, so even a
+ * fly-through could never change the end score. Fly through it once:
+ * +25 hull. Never triggers in a rush run (rush never leaves Kala). */
+export const DOCKYARD = { x: SUN.x + 1080, y: SUN.y + 60, size: 48, hull: 25, radius: 40 };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {
@@ -314,6 +324,7 @@ export const CODEX = [
   { id: 'minefield', title: 'Medan Ranjau', text: 'Ranjau-ranjau tua dari perang yang dilupakan, mengambang di sudut tenggara Kala. Laser bisa meledakkannya dari jauh — tiap ranjau meninggalkan dua bijih. Terbanglah pelan, atau jangan terbang ke sana sama sekali.' },
   { id: 'miner', title: 'Kapal Penambang', text: 'Kapal penambang tua yang ditinggalkan awaknya di barat laut Kala, jauh dari semua rute. Palka bijihnya retak tapi masih penuh — tiga puluh lima bijih menunggu siapa pun yang berani menaikinya, dengan harga dua titik lambung.' },
   { id: 'depot', title: 'Depot Bahan Bakar', text: 'Tangki bahan bakar tua yang ditinggalkan armada survei di selatan Kala, jauh dari semua rute. Empat puluh bahan bakar menunggu siapa pun yang terbang menembusnya — sekali saja, sebelum tangkinya kering.' },
+  { id: 'dockyard', title: 'Galangan Darurat', text: 'Galangan darurat tua yang ditinggalkan armada perbaikan di timur Seruni — kru terakhir yang merawat kapal-kapal survei. Terbang menembus rangkanya dan lambungmu diperbaiki dua puluh lima titik, sekali saja, sebelum perancahnya runtuh.' },
 ];
 
 /** Speedrun challenge: a run timer with par times, shown on the win screen. */

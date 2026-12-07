@@ -1,11 +1,11 @@
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DEPOT, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, MINER, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, RUSH2, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DEPOT, DIFFICULTY, DOCKYARD, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, MINER, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, RUSH2, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
 const VT = [1, 0.85, 1.1, 0.8, 1.05, 0.9, 1];
 const UP0 = { tank: false, shield: false, laser: false, scanner: false }, CR0 = { engine: 0, laser: 0, hull: 0 };
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432, EVENT_MINE = 67108864, EVENT_MINER = 134217728, EVENT_DEPOT = 268435456;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432, EVENT_MINE = 67108864, EVENT_MINER = 134217728, EVENT_DEPOT = 268435456, EVENT_DOCKYARD = 536870912;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function tf(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -41,6 +41,7 @@ export function createWorld(rn, opts = {}) {
   s.relay = lk(RELAY);
   s.miner = lk(MINER);
   s.depot = { ...DEPOT, looted: false, hinted: false };
+  s.dockyard = { ...DOCKYARD, looted: false, hinted: false };
   s.mines = MINE.offsets.map((o, i) => ({ x: MINE.x + o[0], y: MINE.y + o[1], hp: 1, i }));
   s.ship = { x: SUN.x + 420, y: SUN.y - 260, vx: 0, vy: 0, angle: -Math.PI / 2, fuel: START.fuel, hull: df.hullMax, ore: START.ore, data: START.data, fuelMax: 100, hullMax: df.hullMax, upgrades: { ...UP0 }, craft: { ...CR0 }, invulnerable: 0, relicShield: false, thrusting: false };
   s.planets = mk(PLANETS, 0x51f7);
@@ -361,6 +362,23 @@ export function createWorld(rn, opts = {}) {
     lg('✦ Depot Bahan Bakar terdeteksi — terbang menembusnya untuk mengisi tangki.');
    }
   }
+  // Galangan Darurat (r103): Seruni only, no rush gate — rush runs start in
+  // Kala and never leave it, so the system gate alone keeps the duel pure.
+  if (s.system === 'seruni' && !s.dockyard.looted) {
+   const dp = ds(s.dockyard);
+   if (dp < DOCKYARD.radius) {
+    s.dockyard.looted = true;
+    sh.hull = min(sh.hullMax, sh.hull + DOCKYARD.hull);
+    bu(s.dockyard.x, s.dockyard.y, '#f59e0b', 24, 200);
+    shk(0.2);
+    events |= EVENT_DOCKYARD;
+    cx('dockyard');
+    lg(`Galangan Darurat ditembus! +${DOCKYARD.hull} lambung.`);
+   } else if (dp < 200 && !s.dockyard.hinted) {
+    s.dockyard.hinted = true;
+    lg('✦ Galangan Darurat terdeteksi — terbang menembusnya untuk memperbaiki lambung.');
+   }
+  }
   if (s.system === 'seruni') {
    for (let i = s.drones.length - 1; i >= 0; i--) {
     const d = s.drones[i];
@@ -566,7 +584,7 @@ export function createWorld(rn, opts = {}) {
     ship: { x: sh.x, y: sh.y, vx: sh.vx, vy: sh.vy, fuel: sh.fuel, hull: sh.hull, ore: sh.ore, data: sh.data, fuelMax: sh.fuelMax, hullMax: sh.hullMax, relicShield: sh.relicShield, upgrades: { ...sh.upgrades }, craft: { ...sh.craft } },
     seruni: sn.map((p) => p.discovered),
     kala: kl.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minerLooted: s.miner.looted, depotUsed: s.depot.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, rushKills: s.rushKills, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minerLooted: s.miner.looted, depotUsed: s.depot.looted, dockUsed: s.dockyard.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, rushKills: s.rushKills, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -594,7 +612,7 @@ export function createWorld(rn, opts = {}) {
    s.seruniTime = typeof save.seruniTime === 'number' ? save.seruniTime : null;
    if (kl[2] && kl[2].discovered) s.bossDefeated = true;
    if (save.oldStationSalvaged) s.oldStation.salvaged = true;
-   for (const [k, f] of [['ghost', 'ghostLooted'], ['cargo', 'cargoLooted'], ['relay', 'relayLooted'], ['miner', 'minerLooted'], ['depot', 'depotUsed']]) if (save[f]) s[k].looted = true;
+   for (const [k, f] of [['ghost', 'ghostLooted'], ['cargo', 'cargoLooted'], ['relay', 'relayLooted'], ['miner', 'minerLooted'], ['depot', 'depotUsed'], ['dockyard', 'dockUsed']]) if (save[f]) s[k].looted = true;
    if (save.minesHit) { s.minesHit = save.minesHit; s.mines = s.mines.filter((m) => !(save.minesHit & (1 << m.i))); }
    cam();
    lg(`Perjalanan dilanjutkan — ${this.discovered()}/${TOTAL_PLANETS} dunia sudah terpetakan.`);

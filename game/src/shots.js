@@ -250,6 +250,16 @@ export function stageShot(name, world) {
       state.depot.x = state.camera.x + 750;
       state.depot.y = state.camera.y + 430;
       state.depot.staged = !0;
+      // Galangan Darurat in the boss frame too, upper-centre-left (clear of
+      // the boss, vortex, ship, Tara, the three wrecks, the mines, the
+      // miner, the depot, and both comets; label at y 136, clear of the HUD
+      // bar and of the mission panel at x 980; frame clear of the cargo's
+      // hull-control box and of the comet's label-control strip — at
+      // (300,100) the frame's blended pixels read as rust in the cargo box,
+      // and at (300,140) the label read as gold in the comet strip).
+      state.dockyard.x = state.camera.x + 300;
+      state.dockyard.y = state.camera.y + 180;
+      state.dockyard.staged = !0;
       // Golden comet crossing mid-frame with a trail of ore fragments
       // behind it (clear of the boss, vortex, ship, and the three wrecks).
       state.pickups = state.pickups.filter((p) => p.kind !== 'frag');
