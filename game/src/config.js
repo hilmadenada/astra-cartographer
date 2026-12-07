@@ -276,6 +276,11 @@ export const RELAY = { x: SUN.x - 650, y: SUN.y + 515, size: 48, ore: 30, hullCo
  * 12 hull, like an asteroid hit — the mine stays armed. */
 export const MINE = { x: SUN.x + 1250, y: SUN.y + 600, radius: 14, ore: 2, offsets: [[0, 0], [-95, -55], [95, -60], [-75, 75], [85, 65]] };
 
+/** Kapal Penambang (Kala): a derelict mining freighter drifting in the far
+ * north-west, beyond Tara's orbit — 632 px clear of every autopilot leg.
+ * Hold E to board once: +35 ore, -2 hull, 3 s (shield absorbs). */
+export const MINER = { x: SUN.x - 1400, y: SUN.y - 800, size: 50, ore: 35, hullCost: 2, lootTime: 3, lootRange: 110 };
+
 /** The Relic Guardian's escort drones: two small drones orbiting the boss.
  * They reuse the pirate drones' hull, shot and ore reward. */
 export const BOSS_DRONES = {
@@ -302,6 +307,7 @@ export const CODEX = [
   { id: 'guardian', title: 'Penjaga Relik', text: 'Penjaga terakhir dari peradaban cincin. Ia tidak menyerang karena benci, melainkan karena tugas: hanya kartografer yang layak yang boleh membaca cincin Kala.' },
   { id: 'station', title: 'Stasiun Tua', text: 'Stasiun Tua melayang di sabuk luar Kala, ditinggalkan awaknya entah kapan. Lambungnya berkarat dan satu panel suryanya patah — tapi gudangnya masih menyimpan bijih dan data. Bongkar dengan hati-hati.' },
   { id: 'minefield', title: 'Medan Ranjau', text: 'Ranjau-ranjau tua dari perang yang dilupakan, mengambang di sudut tenggara Kala. Laser bisa meledakkannya dari jauh — tiap ranjau meninggalkan dua bijih. Terbanglah pelan, atau jangan terbang ke sana sama sekali.' },
+  { id: 'miner', title: 'Kapal Penambang', text: 'Kapal penambang tua yang ditinggalkan awaknya di barat laut Kala, jauh dari semua rute. Palka bijihnya retak tapi masih penuh — tiga puluh lima bijih menunggu siapa pun yang berani menaikinya, dengan harga dua titik lambung.' },
 ];
 
 /** Speedrun challenge: a run timer with par times, shown on the win screen. */

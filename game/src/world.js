@@ -1,9 +1,9 @@
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, RUSH2, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, MINER, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, RUSH2, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
 const TAU = Math.PI * 2;
-export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432, EVENT_MINE = 67108864;
+export const EVENT_SCAN = 1, EVENT_HIT = 2, EVENT_PICKUP = 4, EVENT_OVER = 8, EVENT_WIN = 16, EVENT_FUEL_LOW = 32, EVENT_DOCK = 64, EVENT_FIRE = 128, EVENT_BREAK = 256, EVENT_BUY = 512, EVENT_COMET = 1024, EVENT_ANOMALY = 2048, EVENT_WARP = 4096, EVENT_DRONE = 8192, EVENT_DRONE_HIT = 16384, EVENT_BOSS = 32768, EVENT_BOSS_HIT = 65536, EVENT_BOSS_DEFEAT = 131072, EVENT_VORTEX = 262144, EVENT_SALVAGE = 524288, EVENT_SHIELD = 1048576, EVENT_STORM = 2097152, EVENT_GHOST = 4194304, EVENT_CARGO = 8388608, EVENT_RELAY = 16777216, EVENT_FRAG = 33554432, EVENT_MINE = 67108864, EVENT_MINER = 134217728;
 const LASER_SPEED = 900, LASER_RANGE = 520, FIRE_COOLDOWN = 0.18, SUN_HEAT = 5;
 function tf(kind, seed) {
  const rnd = createRandom(seed), R = (a, b) => a + rnd() * (b - a);
@@ -42,6 +42,7 @@ export function createWorld(rn, opts = {}) {
   s.ghost = { ...GHOST, looted: false, progress: 0, hinted: false };
   s.cargo = { ...CARGO, looted: false, progress: 0, hinted: false };
   s.relay = { ...RELAY, looted: false, progress: 0, hinted: false };
+  s.miner = { ...MINER, looted: false, progress: 0, hinted: false };
   s.mines = MINE.offsets.map((o, i) => ({ x: MINE.x + o[0], y: MINE.y + o[1], hp: 1, i }));
   s.minesHit = 0;
   s.codex = {};
@@ -373,6 +374,12 @@ export function createWorld(rn, opts = {}) {
    hr = loot(s.relay, RELAY, EVENT_RELAY, '#c9a7ff', '📡', 'Menara Relai', 'antena', 'relay');
    if (hr) return hr;
   }
+  // Kala loot: the derelict miner — never in a rush run, the duel stays pure.
+  if (s.system === 'kala' && !s.rush) {
+   const hr = loot(s.miner, MINER, EVENT_MINER, '#7ee787', '⛏️', 'Kapal Penambang', 'palka bijih', 'miner');
+   if (s.miner.looted) cx('miner');
+   if (hr) return hr;
+  }
   if (s.system === 'seruni') {
    for (let i = s.drones.length - 1; i >= 0; i--) {
     const d = s.drones[i];
@@ -584,7 +591,7 @@ export function createWorld(rn, opts = {}) {
     ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: sn.map((p) => p.discovered),
     kala: kl.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, rushKills: s.rushKills, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minerLooted: s.miner.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, rushKills: s.rushKills, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -629,6 +636,7 @@ export function createWorld(rn, opts = {}) {
    if (save.ghostLooted) s.ghost.looted = true;
    if (save.cargoLooted) s.cargo.looted = true;
    if (save.relayLooted) s.relay.looted = true;
+   if (save.minerLooted) s.miner.looted = true;
    if (save.minesHit) { s.minesHit = save.minesHit; s.mines = s.mines.filter((m) => !(save.minesHit & (1 << m.i))); }
    s.camera.x = s.ship.x - 490;
    s.camera.y = s.ship.y - 240;

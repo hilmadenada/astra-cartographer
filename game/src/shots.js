@@ -239,6 +239,11 @@ export function stageShot(name, world) {
       // Minefield in the boss frame too, mid-left (clear of the boss,
       // the vortex, the ship, the three wrecks, and both comets).
       state.mines = [[300, 350], [360, 380], [400, 335]].map(([x, y], i) => ({ x: state.camera.x + x, y: state.camera.y + y, hp: 1, i }));
+      // Kapal Penambang in the boss frame too, bottom-right (clear of the
+      // boss, vortex, ship, the three wrecks, the mines, and both comets).
+      state.miner.x = state.camera.x + 900;
+      state.miner.y = state.camera.y + 420;
+      state.miner.staged = !0;
       // Golden comet crossing mid-frame with a trail of ore fragments
       // behind it (clear of the boss, vortex, ship, and the three wrecks).
       state.pickups = state.pickups.filter((p) => p.kind !== 'frag');
