@@ -244,6 +244,12 @@ export function stageShot(name, world) {
       state.miner.x = state.camera.x + 900;
       state.miner.y = state.camera.y + 420;
       state.miner.staged = !0;
+      // Depot Bahan Bakar in the boss frame too, bottom-centre-right (clear
+      // of the boss, vortex, ship, the three wrecks, the mines, the miner,
+      // and both comets; label clear of the mission panel at x 980).
+      state.depot.x = state.camera.x + 750;
+      state.depot.y = state.camera.y + 430;
+      state.depot.staged = !0;
       // Golden comet crossing mid-frame with a trail of ore fragments
       // behind it (clear of the boss, vortex, ship, and the three wrecks).
       state.pickups = state.pickups.filter((p) => p.kind !== 'frag');
