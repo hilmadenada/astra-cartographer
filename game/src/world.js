@@ -1,4 +1,4 @@
-import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
+import { ANOMALY, ANOMALY_KINDS, ASTEROID, ASTORM, BOSS, BOSS_DRONES, CARGO, CHAIN_ARCS, CODEX, COMET, DIFFICULTY, DRONES, FLARE, FUEL, GATE, GHOST, HULL_HIT, INVULNERABLE, KALA_PLANETS, MINE, OLD_STATION, ORE_PICKUP, PLANETS, RELAY, RUSH2, SCORE, SHIP, SPEEDRUN, STATION, SUN, TOTAL_PLANETS, UPGRADES, VIEW, VORTEX, WORLD, START, flarePhase } from './config.js';
 import { createRandom, range } from './random.js';
 import { CRAFT_TRACKS, forge, laserCooldownMult, laserRangeMult, speedMult, thrustMult } from './upgrades.js';
 const { cos, sin, hypot, max, min, floor, exp, atan2, round, abs, sign } = Math;
@@ -32,7 +32,7 @@ export function createWorld(rn, opts = {}) {
   s.sunTex = tf('gas', 0x5a11);
   s.gate = { ...GATE };
   s.warpFlash = 0;
-  s.trail = []; s.bossShots = []; s.boss = null; s.bossDefeated = false; s.bossHintShown = false;
+  s.trail = []; s.bossShots = []; s.boss = null; s.bossDefeated = false; s.bossHintShown = false; s.rushKills = 0;
   s.vortex = { ...VORTEX, armed: true }; s.bossDrones = [];
   s.storm = { ...ASTORM, rocks: [], ores: [] };
   const srn = createRandom(0xA570);
@@ -113,7 +113,7 @@ export function createWorld(rn, opts = {}) {
  function bu(x, y, color, n, speed) {
   for (let i = 0; i < n; i++) { const a = r(0, TAU), sp = r(speed * 0.3, speed); s.particles.push({ x, y, vx: cos(a) * sp, vy: sin(a) * sp, life: r(0.3, 0.8), max: 0.8, color, size: r(1.5, 3.5) }); }
  }
- function sc() { return s.ship.data * SCORE.perData + s.ship.ore * SCORE.perOre + floor(s.ship.fuel) * SCORE.fuelBonus + max(0, SCORE.timePar - floor(s.time)) + (s.bossDefeated ? BOSS.award : 0) + s.bonus; }
+ function sc() { return s.ship.data * SCORE.perData + s.ship.ore * SCORE.perOre + floor(s.ship.fuel) * SCORE.fuelBonus + max(0, SCORE.timePar - floor(s.time)) + (s.bossDefeated ? BOSS.award : 0) + (s.rushKills >= 2 ? BOSS.award : 0) + s.bonus; }
  // Flare shelter.
  function sl() { const sh = s.ship, dx = SUN.x - sh.x, dy = SUN.y - sh.y, d = hypot(dx, dy) || 1, ux = dx / d, uy = dy / d; for (const p of s.planets) { const px = p.x - sh.x, py = p.y - sh.y, t = px * ux + py * uy; if (t < 0 || t > d) continue; if (hypot(px - ux * t, py - uy * t) < p.size) return true; } return false; }
  function step(dt, ct, at) {
@@ -209,7 +209,7 @@ export function createWorld(rn, opts = {}) {
    if (!de && s.system === 'seruni') de = hD(s.drones, l, px, py, (d, j) => { sh.ore += DRONES.oreReward; s.droneTimer = DRONES.respawn; s.drones.splice(j, 1); events |= EVENT_DRONE; lg(`Drone bajak laut hancur! +${DRONES.oreReward} bijih dari reruntuhannya.`); });
    if (!de && s.bossDrones.length) de = hD(s.bossDrones, l, px, py, (d, j) => { dO(d.x, d.y); s.bossDrones.splice(j, 1); events |= EVENT_DRONE; lg('Drone pengawal hancur! Bijih berjatuhan dari reruntuhannya.'); });
    if (!de && s.system === 'kala' && s.mines.length) de = hD(s.mines, l, px, py, (m, j) => { dO(m.x, m.y, MINE.ore / 2); s.mines.splice(j, 1); s.minesHit |= 1 << m.i; events |= EVENT_MINE; cx('minefield'); lg('Ranjau dihancurkan! +2 bijih dari reruntuhannya.'); });
-   if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); s.bossDefeated = true; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); if (s.rush) { s.won = true; s.score = sc(); events |= EVENT_WIN; } } } }
+   if (!de && s.boss) { const b = s.boss; if (sH(px, py, l.x, l.y, b.x, b.y, BOSS.radius + 4)) { de = true; const dmg = b.vulnerable ? BOSS.vulnerableMult : 1; b.hp -= dmg; sk(l.x, l.y, '#ffd166', 10); bu(b.x, b.y, '#ffd166', 8, 120); if (b.hp <= 0) { bu(b.x, b.y, '#ffd166', 40, 320); bu(b.x, b.y, '#c084fc', 26, 240); shk(0.5); if (s.rush && s.rushKills === 0) { s.bossDefeated = true; s.rushKills = 1; sh.fuel = min(100, sh.fuel + RUSH2.refuel); s.boss = { x: b.x, y: b.y, angle: b.angle, hp: RUSH2.hp, phase: 2, mode: 'orbit', timer: 1.5, telegraph: 0, aimX: 0, aimY: 0, vulnerable: false, rush2: true }; mE(); s.bossShots = []; events |= EVENT_BOSS_DEFEAT; lg('👑 PENJAGA KEDUA bangkit — lebih cepat dan lebih ganas! Inti penjaga pertama mengisi +40 bahan bakar.'); } else { s.bossDefeated = true; if (s.rush) s.rushKills = 2; s.boss = null; s.bossShots = []; s.bossDrones = []; events |= EVENT_BOSS_DEFEAT; lg(`👑 PENJAGA RELIK DIKALAHKAN! Cincin Kala menyerahkan rahasia terakhirnya. +${BOSS.award} skor.`); if (s.rush) { s.won = true; s.score = sc(); events |= EVENT_WIN; } } } } }
    if (de) s.lasers.splice(i, 1);
   }
   if (sh.invulnerable <= 0) {
@@ -420,7 +420,7 @@ export function createWorld(rn, opts = {}) {
    }
    const b = s.boss;
    if (b) {
-    const ph = b.hp > BOSS.phase2Hp ? 1 : b.hp > BOSS.phase3Hp ? 2 : 3;
+    const ph = b.rush2 ? (b.hp > BOSS.phase3Hp ? 2 : 3) : (b.hp > BOSS.phase2Hp ? 1 : b.hp > BOSS.phase3Hp ? 2 : 3);
     if (ph !== b.phase) {
      b.phase = ph;
      bu(b.x, b.y, '#ffd166', 24, 220);
@@ -443,7 +443,7 @@ export function createWorld(rn, opts = {}) {
       }
      }
     } else {
-     b.angle += BOSS.speed * dt * (ph === 3 ? 1.6 : 1);
+     b.angle += BOSS.speed * dt * (b.rush2 ? RUSH2.speedMult : 1) * (ph === 3 ? 1.6 : 1);
      b.x = tara.x + cos(b.angle) * BOSS.orbit;
      b.y = tara.y + sin(b.angle) * BOSS.orbit;
      b.timer -= dt;
@@ -584,7 +584,7 @@ export function createWorld(rn, opts = {}) {
     ship: { x: s.ship.x, y: s.ship.y, vx: s.ship.vx, vy: s.ship.vy, fuel: s.ship.fuel, hull: s.ship.hull, ore: s.ship.ore, data: s.ship.data, fuelMax: s.ship.fuelMax, hullMax: s.ship.hullMax, relicShield: s.ship.relicShield, upgrades: { ...s.ship.upgrades }, craft: { ...s.ship.craft } },
     seruni: sn.map((p) => p.discovered),
     kala: kl.map((p) => p.discovered),
-    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, seruniTime: s.seruniTime,
+    anomaliesResolved: s.anomaliesResolved, chainArcsDone: s.chainArcsDone, bossDefeated: s.bossDefeated, oldStationSalvaged: s.oldStation.salvaged, ghostLooted: s.ghost.looted, cargoLooted: s.cargo.looted, relayLooted: s.relay.looted, minesHit: s.minesHit, codex: { ...s.codex }, speedrun: s.speedrun, rush: s.rush, rushKills: s.rushKills, seruniTime: s.seruniTime,
    };
   },
   loadSave(save) {
@@ -597,7 +597,9 @@ export function createWorld(rn, opts = {}) {
    s.system = save.system === 'kala' ? 'kala' : 'seruni';
    s.systemName = s.system === 'kala' ? 'KALA' : 'SERUNI';
    s.sunColor = s.system === 'kala' ? '#ff8a5c' : '#ffc857';
-   if (s.system === 'kala') sP();
+   // A rush save already swapped to Kala inside rushSetup (via reset) — a
+   // second swap would strand the boss on a Seruni planet. (r98)
+   if (s.system === 'kala' && !ru) sP();
    const sn = s.system === 'seruni' ? s.planets : s.planetsOther;
    const kl = s.system === 'seruni' ? s.planetsOther : s.planets;
    sn.forEach((p, i) => { p.discovered = !!save.seruni[i]; });
@@ -617,6 +619,7 @@ export function createWorld(rn, opts = {}) {
    s.anomaliesResolved = save.anomaliesResolved ?? 0;
    s.chainArcsDone = save.chainArcsDone ?? 0;
    s.bossDefeated = save.bossDefeated === true;
+   s.rushKills = save.rushKills ?? 0;
    s.codex = (save.codex && typeof save.codex === 'object') ? { ...save.codex } : {};
    sr = save.speedrun === true;
    s.speedrun = sr;

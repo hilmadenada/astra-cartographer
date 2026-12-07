@@ -210,6 +210,12 @@ export const TITLE_CONTINUE = { x: 440, y: 344, w: 400, h: 34 };
 export const RUSH = { key: 'B', label: 'SERBU PENJAGA' };
 export const TITLE_RUSH = { x: 64, y: 300, w: 352, h: 116 };
 
+/** PENJAGA KEDUA (r98): in a rush run the first guardian's fall raises a
+ * second one — phase 2 from the start, faster orbit, fresh escorts. The
+ * fallen guardian's core refills +40 fuel so the doubled duel stays
+ * winnable on the same fuel gauge. */
+export const RUSH2 = { hp: 9, refuel: 40, speedMult: 1.3 };
+
 /** The final boss: "Penjaga Relik" (the Relic Guardian), guarding Tara in Kala. */
 export const BOSS = {
   name: 'Penjaga Relik',

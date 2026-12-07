@@ -272,7 +272,7 @@ function runGame() {
     scanQueued = false;
     guide = false;
     screen = SCREEN_PLAY;
-    announce('Serbu Penjaga — kalahkan Penjaga Relik sebelum bahan bakar habis.');
+    announce('Serbu Penjaga — dua penjaga menanti. Kalahkan keduanya sebelum bahan bakar habis.');
   }
 
   /** Bank a daily run's score as today's best, when it beats it. */
@@ -320,7 +320,7 @@ function runGame() {
     }
     audio.win();
     announce(world.state.rush
-      ? `Penjaga Relik tumbang! Skor ${world.state.score}.`
+      ? `Kedua Penjaga tumbang! Skor ${world.state.score}.`
       : daily
       ? `Tantangan harian selesai! Skor ${world.state.score}. Terbaik hari ini ${dailyBestToday}. Streak ${dailyStreakToday} hari.`
       : `Star chart complete! Score ${world.state.score}. Best ${best}.`);
